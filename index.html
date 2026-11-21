@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Detektif AI: Lacak Barang Bukti</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header class="bilah-atas">
+  <button class="logo" data-ke="menu" aria-label="Kembali ke menu">
+    <span class="logo-ikon">🕵️</span>
+    <span class="logo-teks">DETEKTIF&nbsp;AI <small>Lacak Barang Bukti</small></span>
+  </button>
+  <nav class="nav-atas">
+    <span id="chipMode" class="chip" hidden>MODE PEMBANDING AKTIF</span>
+    <button class="tautan" data-ke="statistik">Statistik</button>
+    <button class="tautan" data-ke="cara">Cara Bermain</button>
+    <button class="tautan redup" data-ke="admin">Admin</button>
+  </nav>
+</header>
+
+<main id="aplikasi">
+
+  <!-- ============ 1. MENU UTAMA ============ -->
+  <section class="layar aktif" id="layar-menu">
+    <div class="menu-wrap">
+      <div class="menu-kiri">
+        <p class="cap-stempel">RAHASIA · DEPARTEMEN INVESTIGASI</p>
+        <h1 class="judul-besar">Detektif&nbsp;AI</h1>
+        <h2 class="subjudul">Lacak Barang Bukti</h2>
+        <p class="lead">Kamu adalah satu-satunya saksi. Pilih satu barang bukti secara rahasia, lalu biarkan detektif AI menginterogasimu dengan pertanyaan <b>ya/tidak</b> sampai ia bisa menyebut benda itu, sambil menunjukkan alasan di balik setiap langkahnya.</p>
+        <div class="tombol-grup">
+          <button class="btn btn-utama" data-ke="pilih" data-arsip="0">▶ Mulai Investigasi</button>
+          <button class="btn btn-garis" data-ke="pilih" data-arsip="1">🗃️ Mode Arsip <small>(semua kasus)</small></button>
+        </div>
+        <div class="tombol-grup kecil">
+          <button class="btn btn-teks" data-ke="statistik">📊 Statistik</button>
+          <button class="btn btn-teks" data-ke="cara">📖 Cara Bermain</button>
+        </div>
+      </div>
+      <div class="menu-kanan" aria-hidden="true">
+        <div class="papan-hias">
+          <div class="pin p1">🔦</div><div class="pin p2">🔪</div><div class="pin p3">💾</div>
+          <div class="pin p4">🍳</div><div class="pin p5">🔒</div><div class="pin p6">❓</div>
+          <svg class="benang" viewBox="0 0 300 300" preserveAspectRatio="none">
+            <polyline points="50,60 240,80 150,160 60,240 250,230 150,160" />
+          </svg>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 2. PILIH KASUS & KESULITAN ============ -->
+  <section class="layar" id="layar-pilih">
+    <h2 class="judul-layar">Pilih Berkas Kasus</h2>
+    <div id="daftarKasus" class="grid-kasus"></div>
+    <h3 class="judul-kecil">Tingkat Kesulitan</h3>
+    <div id="daftarKesulitan" class="grid-kesulitan">
+      <button class="opsi" data-kesulitan="mudah"><b>Mudah</b><span>AI maksimal 20 pertanyaan</span></button>
+      <button class="opsi terpilih" data-kesulitan="normal"><b>Normal</b><span>AI maksimal 15 pertanyaan</span></button>
+      <button class="opsi" data-kesulitan="sulit"><b>Sulit</b><span>AI maksimal 10 pertanyaan</span></button>
+    </div>
+    <div class="aksi-bawah">
+      <button class="btn btn-teks" data-ke="menu">← Kembali</button>
+      <button class="btn btn-utama" id="btnBukaBerkas" disabled>Buka Berkas →</button>
+    </div>
+  </section>
+
+  <!-- ============ 3. BERKAS KASUS (pemain memilih rahasia) ============ -->
+  <section class="layar" id="layar-berkas">
+    <div class="berkas-kepala">
+      <div>
+        <p class="cap-stempel" id="berkasNomor">BERKAS #000</p>
+        <h2 class="judul-layar" id="berkasJudul">-</h2>
+        <p class="ringkasan" id="berkasRingkasan"></p>
+      </div>
+      <div class="instruksi-kotak">
+        <b>Langkah 1:</b> Pilih <u>satu</u> benda sebagai barang bukti yang kamu lihat.<br>
+        <b>Langkah 2:</b> Ingat baik-baik, lalu mulai interogasi.<br>
+        <span class="redup">Detektif AI tidak bisa melihat pilihanmu.</span>
+      </div>
+    </div>
+    <div id="gridBerkas" class="grid-benda"></div>
+    <details class="tidak-ada">
+      <summary>Benda yang saya lihat tidak ada di daftar</summary>
+      <div class="baris-input">
+        <input id="inputBendaBaru" type="text" maxlength="40" placeholder="Tulis nama bendanya, mis. Obeng Ketok">
+        <select id="pilihKasusBaru"></select>
+        <button class="btn btn-garis" id="btnPakaiBaru">Pakai benda ini</button>
+      </div>
+      <p class="redup kecil">AI pasti akan kesulitan. Jika kalah, kamu bisa mengajarinya benda baru ini.</p>
+    </details>
+    <div class="aksi-bawah">
+      <button class="btn btn-teks" data-ke="pilih">← Ganti kasus</button>
+      <div class="rahasia-terpilih" id="rahasiaTerpilih">Belum ada barang bukti dipilih</div>
+      <button class="btn btn-utama" id="btnMulaiInterogasi" disabled>Mulai Interogasi →</button>
+    </div>
+  </section>
+
+  <!-- ============ 4. RUANG INTEROGASI ============ -->
+  <section class="layar" id="layar-interogasi">
+    <div class="interogasi-grid">
+      <!-- Papan bukti -->
+      <div class="panel papan">
+        <div class="panel-kepala">
+          <h3>Papan Bukti</h3>
+          <span class="legenda"><i class="lg aktif"></i>aktif <i class="lg turun"></i>diragukan <i class="lg coret"></i>dicoret</span>
+        </div>
+        <div id="papanBukti" class="papan-grid"></div>
+      </div>
+
+      <!-- Interogasi -->
+      <div class="panel tengah">
+        <div class="meteran-atas">
+          <span id="labelKasus" class="chip gelap">-</span>
+          <span class="penghitung">Pertanyaan <b id="hitungKe">0</b> / <span id="hitungBatas">0</span></span>
+          <span class="penghitung">Tebakan <b id="hitungTebakan">0</b> / 3</span>
+        </div>
+        <div class="progres"><div id="barProgres"></div></div>
+
+        <div class="detektif">
+          <div class="avatar">🕵️</div>
+          <div class="gelembung" id="gelembung">
+            <p class="label-kecil" id="labelGelembung">Detektif bertanya:</p>
+            <p class="pertanyaan" id="teksPertanyaan">…</p>
+          </div>
+        </div>
+
+        <div id="areaJawab" class="area-jawab">
+          <button class="jwb ya" data-jawab="ya"><kbd>1</kbd>Ya</button>
+          <button class="jwb mungkin" data-jawab="mungkin"><kbd>2</kbd>Mungkin</button>
+          <button class="jwb tt" data-jawab="tidak_tahu"><kbd>3</kbd>Tidak Tahu</button>
+          <button class="jwb mt" data-jawab="mungkin_tidak"><kbd>4</kbd>Mungkin Tidak</button>
+          <button class="jwb tidak" data-jawab="tidak"><kbd>5</kbd>Tidak</button>
+        </div>
+
+        <div id="areaTuduh" class="area-tuduh" hidden>
+          <div class="kartu-tuduh">
+            <div class="ikon-besar" id="tuduhIkon">❓</div>
+            <div>
+              <p class="label-kecil">SAYA MENUDUH BARANG BUKTINYA ADALAH…</p>
+              <p class="nama-tuduh" id="tuduhNama">-</p>
+              <p class="alasan-tuduh" id="tuduhAlasan"></p>
+            </div>
+          </div>
+          <div class="tombol-grup">
+            <button class="btn btn-utama" id="btnTuduhBenar">✔ Benar, itu dia!</button>
+            <button class="btn btn-bahaya" id="btnTuduhSalah">✘ Salah</button>
+          </div>
+        </div>
+        <p class="pengingat" id="pengingatRahasia"></p>
+      </div>
+
+      <!-- Buku catatan detektif -->
+      <aside class="panel catatan">
+        <div class="kertas">
+          <h3 class="judul-catatan">Buku Catatan Detektif</h3>
+          <div class="sub-catatan">
+            <h4>Mengapa saya bertanya ini</h4>
+            <p id="catatanAlasan" class="tulisan">Menunggu pertanyaan pertama…</p>
+          </div>
+          <div class="sub-catatan">
+            <h4>Daftar kecurigaan</h4>
+            <ol id="catatanCuriga" class="daftar-curiga"></ol>
+          </div>
+          <div class="sub-catatan angka">
+            <div><b id="catatanAktif">0</b><span>kandidat aktif</span></div>
+            <div><b id="catatanCoret">0</b><span>dicoret</span></div>
+          </div>
+          <div class="sub-catatan">
+            <h4>Riwayat interogasi</h4>
+            <ol id="catatanRiwayat" class="riwayat"></ol>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ============ 5. HASIL ============ -->
+  <section class="layar" id="layar-hasil">
+    <div class="hasil-kepala" id="hasilKepala">
+      <div class="stempel-hasil" id="stempelHasil">KASUS TERPECAHKAN</div>
+      <p id="hasilRingkas" class="lead"></p>
+    </div>
+    <div class="hasil-grid">
+      <div class="panel">
+        <h3>Rantai Deduksi</h3>
+        <p class="redup kecil" id="rantaiKet"></p>
+        <table class="tabel" id="tabelRantai">
+          <thead><tr><th>#</th><th>Pertanyaan</th><th>Jawabanmu</th><th>Data benda</th><th>Dampak</th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <p class="kesimpulan" id="kesimpulanRantai"></p>
+      </div>
+      <div class="panel" id="panelBelajar" hidden>
+        <h3>🎓 Ajari Detektif AI</h3>
+        <div id="isiBelajar"></div>
+      </div>
+    </div>
+    <div class="aksi-bawah">
+      <button class="btn btn-teks" data-ke="menu">← Menu</button>
+      <button class="btn btn-garis" data-ke="pilih">Ganti kasus</button>
+      <button class="btn btn-utama" id="btnMainLagi">Main lagi (kasus sama) →</button>
+    </div>
+  </section>
+
+  <!-- ============ 6. STATISTIK & EVALUASI ============ -->
+  <section class="layar" id="layar-statistik">
+    <h2 class="judul-layar">Statistik &amp; Evaluasi AI</h2>
+    <div class="stat-grid">
+      <div class="panel">
+        <h3>Dari permainan sungguhan</h3>
+        <p class="redup kecil">Tercatat dari setiap ronde yang dimainkan di browser ini (untuk uji pengguna).</p>
+        <table class="tabel" id="tabelStatistik">
+          <thead><tr><th>Mode AI</th><th>Ronde</th><th>Akurasi</th><th>Rata-rata pertanyaan</th><th>Rata-rata tebakan</th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <label class="sakelar">
+          <input type="checkbox" id="toggPembanding">
+          <span class="slider"></span>
+          <span><b>Mode Pembanding</b>: AI memilih pertanyaan secara acak (untuk membandingkan dengan heuristik)</span>
+        </label>
+        <div class="tombol-grup">
+          <button class="btn btn-garis" id="btnUnduhRiwayat">⬇ Unduh riwayat (CSV)</button>
+          <button class="btn btn-teks bahaya" id="btnResetStat">Hapus statistik</button>
+        </div>
+      </div>
+      <div class="panel">
+        <h3>Simulasi otomatis</h3>
+        <p class="redup kecil">Komputer berperan sebagai saksi yang selalu jujur dan memainkan setiap benda sebagai barang bukti, dengan AI heuristik dan AI acak. Hasilnya menjadi bukti apa yang ditambahkan AI.</p>
+        <div class="baris-input">
+          <select id="simKasus"></select>
+          <select id="simKesulitan">
+            <option value="mudah">Mudah (20)</option>
+            <option value="normal" selected>Normal (15)</option>
+            <option value="sulit">Sulit (10)</option>
+          </select>
+          <button class="btn btn-utama" id="btnSimulasi">▶ Jalankan</button>
+        </div>
+        <div id="hasilSimulasi"></div>
+      </div>
+    </div>
+    <div class="aksi-bawah"><button class="btn btn-teks" data-ke="menu">← Menu</button></div>
+  </section>
+
+  <!-- ============ 7. CARA BERMAIN ============ -->
+  <section class="layar" id="layar-cara">
+    <h2 class="judul-layar">Cara Bermain</h2>
+    <div class="cara-grid">
+      <div class="panel langkah"><span class="nomor">1</span><h3>Pilih kasus</h3><p>Ada 3 kasus berisi 30 benda masing-masing, atau Mode Arsip dengan 90 benda sekaligus. Pilih juga tingkat kesulitan, yaitu batas jumlah pertanyaan AI.</p></div>
+      <div class="panel langkah"><span class="nomor">2</span><h3>Pilih barang bukti rahasia</h3><p>Klik satu kartu benda. Detektif AI tidak bisa melihat pilihanmu.</p></div>
+      <div class="panel langkah"><span class="nomor">3</span><h3>Jawab interogasi</h3><p>Jawab jujur dengan 5 pilihan. Kalau ragu, pilih <b>Mungkin</b> atau <b>Tidak Tahu</b>. AI tidak akan langsung mencoret benda hanya karena satu jawaban. Tombol keyboard 1–5 juga bisa dipakai.</p></div>
+      <div class="panel langkah"><span class="nomor">4</span><h3>Perhatikan Buku Catatan</h3><p>Di sana AI menjelaskan <b>mengapa</b> ia mengajukan pertanyaan itu dan siapa yang paling ia curigai. Di akhir permainan, rantai deduksi menunjukkan <b>bagaimana</b> ia sampai pada kesimpulan.</p></div>
+      <div class="panel langkah"><span class="nomor">5</span><h3>Ajari AI saat ia kalah</h3><p>Kalau AI salah, kamu bisa mengoreksi data benda atau mengajarkan benda baru. Data baru aktif setelah diajarkan di 3 sesi berbeda atau disetujui admin.</p></div>
+    </div>
+    <div class="panel aturan">
+      <h3>Aturan AI (ringkas)</h3>
+      <ul>
+        <li><b>Proposisi:</b> <code>Atribut(benda) = benar/salah</code>, misalnya <code>Logam(obeng) = benar</code>.</li>
+        <li><b>Nilai jawaban:</b> Ya = +1 · Mungkin = +0,5 · Tidak Tahu = 0 · Mungkin Tidak = −0,5 · Tidak = −1.</li>
+        <li><b>Pembaruan skor:</b> <code>skor += nilaiJawaban × (+1 jika atribut benar, −1 jika salah)</code>. Kecocokan = (skor + n) / 2n.</li>
+        <li><b>Eliminasi:</b> benda dicoret jika bertentangan dengan 2 jawaban tegas (Ya/Tidak).</li>
+        <li><b>Pemilihan pertanyaan:</b> atribut yang membagi kandidat aktif paling mendekati 50:50.</li>
+        <li><b>Menuduh:</b> jika kecocokan ≥ 85% dan unggul ≥ 15 poin, jika sisa 1 kandidat, atau jika batas pertanyaan habis. Maksimal 3 tebakan.</li>
+      </ul>
+    </div>
+    <div class="aksi-bawah"><button class="btn btn-teks" data-ke="menu">← Menu</button></div>
+  </section>
+
+  <!-- ============ 8. ADMIN ============ -->
+  <section class="layar" id="layar-admin">
+    <h2 class="judul-layar">Ruang Arsip (Admin)</h2>
+    <div id="adminKunci" class="panel sempit">
+      <p>Masukkan PIN admin untuk memverifikasi pembelajaran AI. <span class="redup">(PIN bawaan: 1234, bisa diubah di <code>js/game.js</code>)</span></p>
+      <div class="baris-input">
+        <input id="inputPin" type="password" inputmode="numeric" maxlength="8" placeholder="PIN">
+        <button class="btn btn-utama" id="btnMasukAdmin">Masuk</button>
+      </div>
+    </div>
+    <div id="adminIsi" hidden>
+      <div class="panel">
+        <h3>Benda baru yang diajarkan pemain</h3>
+        <div id="adminBendaBaru"></div>
+      </div>
+      <div class="panel">
+        <h3>Usulan koreksi atribut</h3>
+        <div id="adminKoreksi"></div>
+      </div>
+      <div class="tombol-grup">
+        <button class="btn btn-garis" id="btnEksporKB">⬇ Ekspor basis pengetahuan (JSON)</button>
+        <button class="btn btn-teks bahaya" id="btnResetBelajar">Hapus semua data pembelajaran</button>
+      </div>
+    </div>
+    <div class="aksi-bawah"><button class="btn btn-teks" data-ke="menu">← Menu</button></div>
+  </section>
+</main>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<!-- Urutan muat: BASIS PENGETAHUAN → MODUL AI → MESIN PERMAINAN -->
+<script src="js/kb.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
