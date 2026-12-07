@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Ikut Interogasi · Detektif AI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="hp">
+
+<header class="bilah-atas">
+  <a class="logo" href="index.html"><span class="logo-ikon">🕵️</span><span class="logo-teks">DETEKTIF&nbsp;AI <small>Saksi Kelas</small></span></a>
+  <span id="chipDB" class="chip db offline">… menghubungkan</span>
+</header>
+
+<main class="hp-main">
+  <!-- Gabung -->
+  <section id="hpGabung" class="hp-kartu">
+    <p class="cap-stempel">PANGGILAN SAKSI</p>
+    <h1 class="judul-layar">Ikut Interogasi</h1>
+    <p class="redup">Masukkan kode ruang yang tampil di layar proyektor.</p>
+    <label class="label-form">Kode ruang
+      <input id="hpKode" type="text" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="mis. K7QM" class="input-kode"></label>
+    <label class="label-form">Nama kamu
+      <input id="hpNama" type="text" maxlength="24" autocomplete="nickname" placeholder="mis. Rina"></label>
+    <button class="btn btn-utama penuh" id="btnGabung">Masuk ruang →</button>
+    <p class="galat" id="hpGalat"></p>
+  </section>
+
+  <!-- Di dalam ruang -->
+  <section id="hpRuang" hidden>
+    <div class="hp-info">
+      <span>Ruang <b id="hpKodeTampil">----</b> · <span id="hpNamaTampil"></span></span>
+      <span class="poin-saya">🏅 <b id="hpPoin">0</b> poin · peringkat <b id="hpPeringkat">-</b></span>
+    </div>
+
+    <div class="hp-rahasia" id="hpRahasia">
+      <button class="btn btn-garis penuh" id="btnLihatRahasia">👁 Lihat barang bukti rahasia</button>
+      <div id="hpRahasiaIsi" hidden>
+        <p class="label-kecil">BARANG BUKTI RAHASIA KELAS</p>
+        <div class="rahasia-besar"><span id="hpRahasiaIkon">❓</span><b id="hpRahasiaNama">-</b></div>
+        <p class="redup kecil">Jawab pertanyaan detektif sesuai benda ini. Jangan tunjukkan ke layar proyektor!</p>
+      </div>
+    </div>
+
+    <div class="hp-kartu" id="hpStatus">
+      <p class="label-kecil" id="hpLabel">Menunggu moderator…</p>
+      <p class="pertanyaan hp-pertanyaan" id="hpTeks">Interogasi akan segera dimulai.</p>
+    </div>
+
+    <div id="hpJawab" class="hp-jawab" hidden>
+      <button class="jwb ya" data-jawab="ya">Ya</button>
+      <button class="jwb mungkin" data-jawab="mungkin">Mungkin</button>
+      <button class="jwb tt" data-jawab="tidak_tahu">Tidak Tahu</button>
+      <button class="jwb mt" data-jawab="mungkin_tidak">Mungkin Tidak</button>
+      <button class="jwb tidak" data-jawab="tidak">Tidak</button>
+      <p class="redup kecil tengah-teks" id="hpTerkirim"></p>
+    </div>
+  </section>
+</main>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="js/firebase-config.js"></script>
+<script src="js/db.js"></script>
+<script src="js/ikut.js"></script>
+</body>
+</html>

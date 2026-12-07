@@ -25,7 +25,8 @@
     minPertanyaan: 3,          // jangan menebak sebelum 3 pertanyaan (kecuali sisa 1 kandidat)
     maksTebakan: 3,            // maksimal tebakan per ronde
     batasPertanyaan: { mudah: 20, normal: 15, sulit: 10 },
-    ambangVerifikasi: 3        // benda baru aktif setelah diajarkan 3 sesi berbeda
+    ambangVerifikasi: 3,       // benda baru aktif setelah diajarkan 3 sesi berbeda
+    ambangTegasVoting: 0.8     // Mode Kelas: voting dianggap "tegas" jika |rata-rata| ≥ 0,8 (≈ 90% sepakat)
   };
 
   const persen = (x) => Math.round(x * 100) + "%";
@@ -60,11 +61,15 @@
       return this.kandidat.filter((b) => this.kontra[b.id] < ATURAN.batasKontradiksi && !this.ditolak.has(b.id));
     }
 
-    /** Kecocokan = (skor + n) / 2n, rentang 0..1 */
+    /**
+     * Kecocokan = (skor + W) / 2W, rentang 0..1, dengan W = Σ|nilai jawaban|.
+     * Untuk jawaban Ya/Tidak penuh, W = n (jumlah pertanyaan). Jawaban "Tidak Tahu"
+     * (nilai 0) tidak memengaruhi kecocokan, dan jawaban ragu/voting ditimbang sesuai keyakinannya.
+     */
     kecocokan(id) {
-      const n = this.riwayat.length;
-      if (n === 0) return 0.5;
-      return (this.skor[id] + n) / (2 * n);
+      const W = this.riwayat.reduce((t, r) => t + Math.abs(r.nilai), 0);
+      if (W === 0) return 0.5;
+      return (this.skor[id] + W) / (2 * W);
     }
 
     /** Urutan kecurigaan (hanya yang belum ditolak) */
@@ -112,10 +117,16 @@
     }
 
     /* ------------------- 2. PEMBARU SKOR ------------------- */
+    /**
+     * jawaban: kode jawaban satu saksi ("ya", "mungkin", ...) ATAU angka -1..+1
+     * hasil voting kelas (rata-rata certainty factor seluruh suara).
+     */
     kirimJawaban(atributId, jawaban) {
-      const nilai = ATURAN.nilaiJawaban[jawaban];
+      const voting = typeof jawaban === "number";
+      const nilai = voting ? Math.max(-1, Math.min(1, jawaban)) : ATURAN.nilaiJawaban[jawaban];
       const aktifSebelum = this.aktif().length;
-      const tegas = Math.abs(nilai) === 1;
+      // Jawaban tegas: Ya/Tidak penuh, atau konsensus voting yang sangat kuat
+      const tegas = voting ? Math.abs(nilai) >= ATURAN.ambangTegasVoting : Math.abs(nilai) === 1;
       this.kandidat.forEach((b) => {
         const v = this.nilaiAtribut(b, atributId) ? 1 : -1;
         this.skor[b.id] += nilai * v;
@@ -123,6 +134,7 @@
       });
       this.riwayat.push({
         atributId, jawaban, nilai, aktifSebelum,
+        label: voting ? `Voting ${nilai >= 0 ? "+" : ""}${nilai.toFixed(2)}` : ATURAN.labelJawaban[jawaban],
         aktifSesudah: this.aktif().length,
         alasan: this.alasanTerakhir
       });
@@ -190,7 +202,7 @@
         const kontribusi = r.nilai * (v ? 1 : -1);
         return {
           atribut: this.peta[r.atributId],
-          jawaban: ATURAN.labelJawaban[r.jawaban],
+          jawaban: r.label,
           nilaiBenda: v ? "Ya" : "Tidak",
           kontribusi,
           status: kontribusi > 0 ? "cocok" : kontribusi < 0 ? "bertentangan" : "netral",
@@ -213,7 +225,41 @@
       try { return JSON.parse(localStorage.getItem(KUNCI)) || { bendaBaru: [], koreksi: [] }; }
       catch (e) { return { bendaBaru: [], koreksi: [] }; }
     }
-    simpan() { try { localStorage.setItem(KUNCI, JSON.stringify(this.data)); } catch (e) { /* abaikan */ } }
+    simpan() {
+      try { localStorage.setItem(KUNCI, JSON.stringify(this.data)); } catch (e) { /* abaikan */ }
+      if (typeof this.onUbah === "function") this.onUbah(this.data);   // sinkron ke database (jika ada)
+    }
+
+    /** Gabungkan data pembelajaran dari database bersama dengan data lokal */
+    gabung(remote) {
+      if (!remote) return;
+      const kunciB = (e) => e.kasusId + "|" + e.id;
+      const kunciK = (e) => e.bendaId + "|" + e.atributId + "|" + e.nilaiBaru;
+      const satukan = (lokal, jauh, kunci, gabungEntri) => {
+        const peta = new Map(lokal.map((e) => [kunci(e), e]));
+        (jauh || []).forEach((r) => {
+          const l = peta.get(kunci(r));
+          peta.set(kunci(r), l ? gabungEntri(l, r) : r);
+        });
+        return [...peta.values()];
+      };
+      const sesiGabung = (a, b) => [...new Set([...(a || []), ...(b || [])])];
+      const statusGabung = (a, b) => (a === "ditolak" || b === "ditolak") ? "ditolak" : (a === "aktif" || b === "aktif") ? "aktif" : "menunggu";
+      const normal = (e) => ({ ...e, sesi: e.sesi || [], suara: e.suara || {} });
+      this.data.bendaBaru = satukan(this.data.bendaBaru, Object.values(remote.bendaBaru || {}).map(normal), kunciB, (l, r) => {
+        const suara = { ...(r.suara || {}) };
+        Object.entries(l.suara || {}).forEach(([a, s]) => {
+          const t = suara[a] || { ya: 0, tidak: 0 };
+          suara[a] = { ya: Math.max(t.ya, s.ya), tidak: Math.max(t.tidak, s.tidak) };
+        });
+        return { ...r, suara, sesi: sesiGabung(l.sesi, r.sesi), status: statusGabung(l.status, r.status) };
+      });
+      this.data.koreksi = satukan(this.data.koreksi, Object.values(remote.koreksi || {}).map(normal), kunciK,
+        (l, r) => ({ ...r, sesi: sesiGabung(l.sesi, r.sesi), status: statusGabung(l.status, r.status) }));
+      this.data.bendaBaru.forEach((e) => { if (e.status === "menunggu" && e.sesi.length >= ATURAN.ambangVerifikasi) e.status = "aktif"; });
+      this.data.koreksi.forEach((e) => { if (e.status === "menunggu" && e.sesi.length >= ATURAN.ambangVerifikasi) e.status = "aktif"; });
+      try { localStorage.setItem(KUNCI, JSON.stringify(this.data)); } catch (e) { /* abaikan */ }
+    }
 
     static idDari(nama) { return "baru_" + nama.toLowerCase().trim().replace(/[^a-z0-9]+/g, "_"); }
 
@@ -265,7 +311,7 @@
       this.data.bendaBaru
         .filter((e) => e.status === "aktif" && kasusIds.includes(e.kasusId))
         .forEach((e) => {
-          const benar = Object.entries(e.suara).filter(([, s]) => s.ya > s.tidak).map(([a]) => a);
+          const benar = Object.entries(e.suara || {}).filter(([, s]) => s.ya > s.tidak).map(([a]) => a);
           hasil.push({ id: e.id, nama: e.nama, ikon: e.ikon, benar, dipelajari: true });
         });
       return hasil;

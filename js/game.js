@@ -83,6 +83,7 @@
     if (nama === "pilih") renderPilih();
     if (nama === "statistik") renderStatistik();
     if (nama === "admin") renderAdmin();
+    document.dispatchEvent(new CustomEvent("layar", { detail: nama }));
   }
   document.addEventListener("click", (e) => {
     const t = e.target.closest("[data-ke]");
@@ -292,8 +293,8 @@
   function akhiriRonde(menang, alasanMenyerah) {
     S.selesai = true;
     const tebakAkhir = ai.tebakanTerakhir ? ai.tebakanTerakhir.benda : null;
-    const stat = baca(KONFIG.kunciStatistik, []);
-    stat.push({
+    catatStatistik({
+      sumber: "tunggal",
       waktu: new Date().toISOString(),
       kasus: S.arsip ? "arsip" : S.kasusId,
       kesulitan: S.kesulitan,
@@ -306,7 +307,6 @@
       bendaBaru: !!S.rahasia.baru,
       tebakanAkhir: tebakAkhir ? tebakAkhir.nama : "-"
     });
-    tulis(KONFIG.kunciStatistik, stat);
 
     const cap = $("#stempelHasil");
     cap.textContent = menang ? "KASUS TERPECAHKAN" : "KASUS BELUM TERPECAHKAN";
@@ -429,8 +429,23 @@
     const rata = (f) => rows.reduce((s, r) => s + f(r), 0) / rows.length;
     return { n: rows.length, akurasi: rata((r) => (r.berhasil ? 1 : 0)), q: rata((r) => r.jumlahPertanyaan), t: rata((r) => r.jumlahTebakan) };
   }
-  function renderStatistik() {
+  /** Catat satu ronde: selalu ke browser ini, dan ke database bila terhubung */
+  function catatStatistik(rec) {
     const stat = baca(KONFIG.kunciStatistik, []);
+    stat.push(rec); tulis(KONFIG.kunciStatistik, stat);
+    if (window.DB && DB.daring()) DB.tambah("statistik", rec).catch(() => {});
+  }
+  async function ambilStatistik() {
+    if (window.DB && DB.daring()) {
+      try { return { sumber: "database", data: Object.values((await DB.baca("statistik")) || {}) }; } catch (e) { /* jatuh ke lokal */ }
+    }
+    return { sumber: "lokal", data: baca(KONFIG.kunciStatistik, []) };
+  }
+  async function renderStatistik() {
+    const { sumber, data: stat } = await ambilStatistik();
+    $("#sumberStatistik").textContent = sumber === "database"
+      ? `Sumber: database bersama (semua perangkat & Mode Kelas), ${stat.length} ronde.`
+      : `Sumber: browser ini saja (database tidak terhubung), ${stat.length} ronde.`;
     const baris = [["heuristik", "AI Heuristik"], ["pembanding_acak", "Pembanding (acak)"]].map(([m, label]) => {
       const r = ringkas(stat.filter((s) => s.modeAI === m));
       return `<tr><td>${label}</td>${r ? `<td class="num">${r.n}</td><td class="num">${persen(r.akurasi)}</td><td class="num">${r.q.toFixed(1)}</td><td class="num">${r.t.toFixed(2)}</td>` : `<td colspan="4" class="redup">belum ada data</td>`}</tr>`;
@@ -443,15 +458,17 @@
     S.pengaturan.modePembanding = e.target.checked; tulis(KONFIG.kunciPengaturan, S.pengaturan); perbaruiChip();
     toast(e.target.checked ? "Mode Pembanding aktif: AI memilih pertanyaan secara acak." : "Mode Pembanding nonaktif: AI memakai heuristik.");
   });
-  $("#btnUnduhRiwayat").addEventListener("click", () => {
-    const stat = baca(KONFIG.kunciStatistik, []);
+  $("#btnUnduhRiwayat").addEventListener("click", async () => {
+    const { data: stat } = await ambilStatistik();
     if (!stat.length) { toast("Belum ada ronde yang tercatat."); return; }
-    const kolom = Object.keys(stat[0]);
+    const kolom = [...new Set(stat.flatMap((s) => Object.keys(s)))];
     unduh("riwayat_detektif_ai.csv", "﻿" + keCSV([kolom, ...stat.map((s) => kolom.map((k) => s[k]))]));
   });
   $("#btnResetStat").addEventListener("click", () => {
     if (!confirmSederhana("btnResetStat")) return;
-    tulis(KONFIG.kunciStatistik, []); renderStatistik(); toast("Statistik dihapus.");
+    tulis(KONFIG.kunciStatistik, []);
+    if (window.DB && DB.daring()) DB.hapus("statistik").catch(() => {});
+    renderStatistik(); toast("Statistik dihapus.");
   });
 
   // Konfirmasi dua kali klik (menghindari dialog browser)
@@ -558,6 +575,39 @@
     if (!confirmSederhana("btnResetBelajar")) return;
     belajar.hapusSemua(); renderAdmin(); toast("Data pembelajaran dihapus.");
   });
+
+  /* =================== DATABASE: status & sinkronisasi =================== */
+  const keRemote = (d) => ({
+    bendaBaru: Object.fromEntries(d.bendaBaru.map((e) => [DB.kunciAman(e.kasusId + "__" + e.id), e])),
+    koreksi: Object.fromEntries(d.koreksi.map((e) => [DB.kunciAman(e.bendaId + "__" + e.atributId + "__" + e.nilaiBaru), e]))
+  });
+  function tampilkanStatusDB() {
+    const c = $("#chipDB"); if (!c || !window.DB) return;
+    const peta = { firebase: ["● Database online", "online"], lokal: ["● Database uji (lokal)", "lokal"], offline: ["○ Offline", "offline"], menghubungkan: ["… menghubungkan", "offline"] };
+    const [teks, kls] = peta[DB.mode] || peta.offline;
+    c.textContent = teks; c.className = "chip db " + kls; c.title = DB.galat || "";
+  }
+  if (window.DB) {
+    tampilkanStatusDB();
+    DB.siap.then(async () => {
+      tampilkanStatusDB();
+      if (!DB.daring()) return;
+      try {
+        belajar.gabung(await DB.baca("pembelajaran"));
+        await DB.tulis("pembelajaran", keRemote(belajar.data));
+      } catch (e) { console.warn("Sinkron pembelajaran gagal", e); }
+      belajar.onUbah = (d) => DB.tulis("pembelajaran", keRemote(d)).catch(() => {});
+    });
+  }
+
+  /* Dipakai Mode Kelas (js/kelas.js) */
+  window.DetektifApp = {
+    ke, toast, esc, persen, unduh, belajar, KB, catatStatistik,
+    kasusById,
+    poolUntuk: (kasusId) => kasusId === "arsip"
+      ? belajar.terapkan(KB.kasus.flatMap((k) => k.benda), KB.kasus.map((k) => k.id))
+      : belajar.terapkan(kasusById(kasusId).benda, [kasusId])
+  };
 
   /* =================== MULAI =================== */
   perbaruiChip();

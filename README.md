@@ -6,14 +6,38 @@ Tugas Besar Aplikasi Kecerdasan Buatan, Jalur B3 (permainan tebak-tebakan sepert
 
 ```
 detektif-ai/
-├── index.html      → tampilan (semua layar)
-├── css/style.css   → gaya visual
+├── index.html              → tampilan (semua layar, termasuk layar proyektor Mode Kelas)
+├── ikut.html               → halaman HP mahasiswa untuk Mode Kelas
+├── css/style.css           → gaya visual
+├── database.rules.json     → aturan keamanan Firebase (dipasang setelah test mode habis)
 └── js/
-    ├── kb.js       → BASIS PENGETAHUAN: 30 atribut, 3 kasus × 30 benda (data saja)
-    ├── ai.js       → MODUL AI: pemilih pertanyaan, pembaru skor (certainty factor),
-    │                 pengambil keputusan, pencatat penjelasan, modul belajar
-    └── game.js     → MESIN PERMAINAN: alur layar, skor, statistik, simulasi, admin
+    ├── kb.js               → BASIS PENGETAHUAN: 30 atribut, 3 kasus × 30 benda (data saja)
+    ├── ai.js               → MODUL AI: pemilih pertanyaan, pembaru skor (certainty factor),
+    │                         pengambil keputusan, pencatat penjelasan, modul belajar
+    ├── firebase-config.js  → konfigurasi database
+    ├── db.js               → LAPISAN PENYIMPANAN: akses database (Firebase / uji lokal / offline)
+    ├── game.js             → MESIN PERMAINAN: alur layar, skor, statistik, simulasi, admin
+    ├── kelas.js            → MODE KELAS (moderator): ruang, voting → certainty factor, papan skor
+    └── ikut.js             → MODE KELAS (mahasiswa): gabung ruang & kirim suara
 ```
+
+## Mode Kelas
+
+1. Moderator membuka game di laptop yang tersambung ke proyektor, lalu klik **Mode Kelas** → pilih kasus, kesulitan, dan barang bukti (atau acak) → **Buat Ruang**.
+2. Mahasiswa membuka `.../detektif-ai/ikut.html` (atau scan QR), memasukkan kode ruang dan nama. Tanpa login.
+3. Barang bukti rahasia hanya tampil di HP mahasiswa. Modul AI di laptop moderator tidak pernah membacanya.
+4. Setiap pertanyaan AI dijawab lewat voting. Rata-rata suara (Ya +1 … Tidak −1) menjadi **certainty factor kelas** yang dikirim ke AI. Voting dianggap tegas bila |CF| ≥ 0,8.
+5. Mahasiswa mendapat poin **Saksi Terpercaya** untuk setiap suara yang searah dengan fakta barang bukti.
+6. Setiap ronde tercatat di menu Statistik (sumber: database bersama) sebagai data uji pengguna.
+
+Uji coba tanpa internet di satu komputer: buka `index.html?db=lokal` dan `ikut.html?db=lokal` di beberapa tab browser yang sama.
+
+## Database (Firebase Realtime Database)
+
+- Konfigurasi ada di `js/firebase-config.js`. Pastikan `databaseURL` sama dengan alamat di Firebase Console → Realtime Database → tab Data.
+- Data yang disimpan: `ruang/` (Mode Kelas), `statistik/` (semua ronde dari semua perangkat), `pembelajaran/` (benda baru & koreksi, dibagi ke semua pemain).
+- Jika database tidak terhubung, game otomatis memakai mode offline (localStorage) seperti versi sebelumnya; hanya Mode Kelas yang tidak tersedia.
+- **Test mode Firebase berakhir 30 hari setelah dibuat.** Sebelum itu, salin isi `database.rules.json` ke Firebase Console → Realtime Database → tab Rules → Publish.
 
 Mesin permainan hanya memanggil fungsi publik Modul AI. Pilihan rahasia pemain tidak pernah dikirim ke Modul AI.
 
@@ -32,6 +56,6 @@ Alternatif: seret folder ini ke https://app.netlify.com/drop.
 ## Hal yang perlu diketahui
 
 - **PIN admin** bawaan adalah `1234`. Ubah di `js/game.js` (KONFIG.pinAdmin) sebelum demo.
-- **Pembelajaran, statistik, dan pengaturan** disimpan di localStorage browser masing-masing pemain. Karena GitHub Pages bersifat statis, benda baru yang diajarkan di satu perangkat tidak otomatis muncul di perangkat lain. Gunakan menu Admin → *Ekspor basis pengetahuan (JSON)* untuk memindahkan hasil pembelajaran ke `kb.js`.
+- **Pembelajaran dan statistik** disimpan di database bersama bila terhubung (dan selalu juga di localStorage sebagai cadangan). Menu Admin → *Ekspor basis pengetahuan (JSON)* dapat dipakai untuk memindahkan hasil pembelajaran ke `kb.js` secara permanen.
 - **Aturan AI** (ambang 85%, selisih 15 poin, batas pertanyaan, dll.) ada di objek `ATURAN` di bagian atas `js/ai.js`.
 - **Bukti AI berguna:** menu Statistik → Simulasi otomatis membandingkan AI heuristik dengan pertanyaan acak. Hasilnya bisa diunduh sebagai CSV untuk laporan.

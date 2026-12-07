@@ -17,6 +17,7 @@
     <span class="logo-teks">DETEKTIF&nbsp;AI <small>Lacak Barang Bukti</small></span>
   </button>
   <nav class="nav-atas">
+    <span id="chipDB" class="chip db offline">… menghubungkan</span>
     <span id="chipMode" class="chip" hidden>MODE PEMBANDING AKTIF</span>
     <button class="tautan" data-ke="statistik">Statistik</button>
     <button class="tautan" data-ke="cara">Cara Bermain</button>
@@ -37,6 +38,7 @@
         <div class="tombol-grup">
           <button class="btn btn-utama" data-ke="pilih" data-arsip="0">▶ Mulai Investigasi</button>
           <button class="btn btn-garis" data-ke="pilih" data-arsip="1">🗃️ Mode Arsip <small>(semua kasus)</small></button>
+          <button class="btn btn-garis" data-ke="kelas-siap">👥 Mode Kelas <small>(moderator + HP mahasiswa)</small></button>
         </div>
         <div class="tombol-grup kecil">
           <button class="btn btn-teks" data-ke="statistik">📊 Statistik</button>
@@ -215,7 +217,7 @@
     <div class="stat-grid">
       <div class="panel">
         <h3>Dari permainan sungguhan</h3>
-        <p class="redup kecil">Tercatat dari setiap ronde yang dimainkan di browser ini (untuk uji pengguna).</p>
+        <p class="redup kecil" id="sumberStatistik">Tercatat dari setiap ronde yang dimainkan (untuk uji pengguna).</p>
         <table class="tabel" id="tabelStatistik">
           <thead><tr><th>Mode AI</th><th>Ronde</th><th>Akurasi</th><th>Rata-rata pertanyaan</th><th>Rata-rata tebakan</th></tr></thead>
           <tbody></tbody>
@@ -263,7 +265,8 @@
       <ul>
         <li><b>Proposisi:</b> <code>Atribut(benda) = benar/salah</code>, misalnya <code>Logam(obeng) = benar</code>.</li>
         <li><b>Nilai jawaban:</b> Ya = +1 · Mungkin = +0,5 · Tidak Tahu = 0 · Mungkin Tidak = −0,5 · Tidak = −1.</li>
-        <li><b>Pembaruan skor:</b> <code>skor += nilaiJawaban × (+1 jika atribut benar, −1 jika salah)</code>. Kecocokan = (skor + n) / 2n.</li>
+        <li><b>Pembaruan skor:</b> <code>skor += nilaiJawaban × (+1 jika atribut benar, −1 jika salah)</code>. Kecocokan = (skor + W) / 2W, dengan W = jumlah |nilai jawaban| (sama dengan n bila semua jawaban Ya/Tidak).</li>
+        <li><b>Mode Kelas:</b> nilai jawaban = rata-rata suara seluruh mahasiswa (certainty factor kelas); dianggap tegas bila |CF| ≥ 0,8.</li>
         <li><b>Eliminasi:</b> benda dicoret jika bertentangan dengan 2 jawaban tegas (Ya/Tidak).</li>
         <li><b>Pemilihan pertanyaan:</b> atribut yang membagi kandidat aktif paling mendekati 50:50.</li>
         <li><b>Menuduh:</b> jika kecocokan ≥ 85% dan unggul ≥ 15 poin, jika sisa 1 kandidat, atau jika batas pertanyaan habis. Maksimal 3 tebakan.</li>
@@ -298,13 +301,154 @@
     </div>
     <div class="aksi-bawah"><button class="btn btn-teks" data-ke="menu">← Menu</button></div>
   </section>
+
+  <!-- ============ 9. MODE KELAS: PERSIAPAN (moderator) ============ -->
+  <section class="layar" id="layar-kelas-siap">
+    <h2 class="judul-layar">Mode Kelas</h2>
+    <p class="lead">Kalian sebagai moderator menampilkan layar ini di proyektor. Mahasiswa ikut dari HP masing-masing tanpa login: mereka melihat barang bukti rahasia di HP dan <b>voting</b> menjawab interogasi AI. Hasil voting menjadi <i>certainty factor</i> untuk AI.</p>
+    <div id="kelasPeringatanDB" class="sorotan" hidden></div>
+    <div class="stat-grid">
+      <div class="panel">
+        <h3>Pengaturan ronde</h3>
+        <label class="label-form">Kasus
+          <select id="kelasKasus"></select></label>
+        <label class="label-form">Tingkat kesulitan
+          <select id="kelasKesulitan">
+            <option value="mudah">Mudah (AI maks. 20 pertanyaan)</option>
+            <option value="normal" selected>Normal (AI maks. 15 pertanyaan)</option>
+            <option value="sulit">Sulit (AI maks. 10 pertanyaan)</option>
+          </select></label>
+        <label class="label-form">Barang bukti rahasia
+          <select id="kelasRahasia"></select></label>
+        <p class="redup kecil">Barang bukti hanya muncul di HP mahasiswa, tidak di layar proyektor. Modul AI tidak pernah membacanya.</p>
+      </div>
+      <div class="panel">
+        <h3>Cara main</h3>
+        <ol class="kecil daftar-langkah">
+          <li>Klik <b>Buat Ruang</b>. Kode ruang dan QR akan tampil besar di layar.</li>
+          <li>Mahasiswa membuka tautan atau QR, lalu mengetik kode dan nama.</li>
+          <li>Moderator klik <b>Mulai Interogasi</b>.</li>
+          <li>Setiap pertanyaan AI dijawab lewat voting di HP. Jawaban dikunci otomatis saat semua sudah memilih, atau klik <b>Kunci Jawaban</b>.</li>
+          <li>Mahasiswa mendapat poin <b>Saksi Terpercaya</b> jika jawabannya sesuai fakta barang bukti.</li>
+        </ol>
+      </div>
+    </div>
+    <div class="aksi-bawah">
+      <button class="btn btn-teks" data-ke="menu">← Menu</button>
+      <button class="btn btn-utama" id="btnBuatRuang">Buat Ruang →</button>
+    </div>
+  </section>
+
+  <!-- ============ 10. MODE KELAS: RUANG (layar proyektor) ============ -->
+  <section class="layar" id="layar-kelas-ruang">
+    <div class="kelas-atas">
+      <div class="kode-box">
+        <span class="label-kecil">KODE RUANG</span>
+        <span class="kode-besar" id="kelasKode">----</span>
+      </div>
+      <div class="gabung-info">
+        <span class="label-kecil">Ikut dari HP:</span>
+        <a id="kelasTautan" class="tautan-ikut" target="_blank" rel="noopener">-</a>
+        <span class="redup kecil" id="kelasInfoKasus"></span>
+      </div>
+      <img id="kelasQR" class="qr" alt="QR untuk ikut">
+    </div>
+
+    <div class="kelas-grid">
+      <div class="panel">
+        <div class="panel-kepala"><h3>Peserta <span id="kelasJumlah" class="chip gelap">0</span></h3></div>
+        <h4 class="judul-kecil rapat">🏅 Saksi Terpercaya</h4>
+        <ol id="kelasPapanSkor" class="papan-skor"></ol>
+      </div>
+
+      <div class="panel tengah">
+        <div class="meteran-atas">
+          <span class="penghitung">Pertanyaan <b id="kHitungKe">0</b> / <span id="kHitungBatas">0</span></span>
+          <span class="penghitung">Tebakan <b id="kHitungTebakan">0</b> / 3</span>
+          <span class="penghitung">Suara masuk <b id="kSuaraMasuk">0</b> / <span id="kSuaraTotal">0</span></span>
+        </div>
+        <div class="progres"><div id="kBarProgres"></div></div>
+        <div class="detektif">
+          <div class="avatar">🕵️</div>
+          <div class="gelembung" id="kGelembung">
+            <p class="label-kecil" id="kLabel">Menunggu peserta…</p>
+            <p class="pertanyaan" id="kTeks">Minta mahasiswa bergabung memakai kode di atas.</p>
+          </div>
+        </div>
+
+        <div id="kLobi">
+          <button class="btn btn-utama besar" id="btnMulaiKelas">▶ Mulai Interogasi</button>
+        </div>
+
+        <div id="kVoting" hidden>
+          <div id="kBarSuara" class="bar-suara"></div>
+          <div class="kelas-kontrol">
+            <label class="sakelar kecil"><input type="checkbox" id="kAutoKunci" checked><span class="slider"></span><span>Kunci otomatis saat semua sudah memilih</span></label>
+            <button class="btn btn-utama" id="btnKunciSuara">🔒 Kunci Jawaban</button>
+          </div>
+        </div>
+
+        <div id="kTuduh" class="area-tuduh" hidden>
+          <div class="kartu-tuduh">
+            <div class="ikon-besar" id="kTuduhIkon">❓</div>
+            <div>
+              <p class="label-kecil">SAYA MENUDUH BARANG BUKTINYA ADALAH…</p>
+              <p class="nama-tuduh" id="kTuduhNama">-</p>
+              <p class="alasan-tuduh" id="kTuduhAlasan"></p>
+            </div>
+          </div>
+          <div class="vonis" id="kVonis"></div>
+        </div>
+
+        <div id="kSelesai" hidden>
+          <div class="stempel-hasil" id="kStempel">KASUS TERPECAHKAN</div>
+          <p class="lead" id="kRingkas"></p>
+          <table class="tabel" id="kTabelRantai">
+            <thead><tr><th>#</th><th>Pertanyaan</th><th>Suara kelas</th><th>CF</th><th>Fakta</th><th>Dampak</th></tr></thead>
+            <tbody></tbody>
+          </table>
+          <div class="tombol-grup">
+            <button class="btn btn-utama" id="btnRondeBaru">↻ Ronde baru (ruang sama)</button>
+            <button class="btn btn-garis" id="btnTutupRuang">Tutup ruang</button>
+          </div>
+        </div>
+      </div>
+
+      <aside class="panel catatan">
+        <div class="kertas">
+          <h3 class="judul-catatan">Buku Catatan Detektif</h3>
+          <div class="sub-catatan">
+            <h4>Mengapa saya bertanya ini</h4>
+            <p id="kAlasan" class="tulisan">-</p>
+          </div>
+          <div class="sub-catatan">
+            <h4>Daftar kecurigaan</h4>
+            <ol id="kCuriga" class="daftar-curiga"></ol>
+          </div>
+          <div class="sub-catatan angka">
+            <div><b id="kAktif">0</b><span>kandidat aktif</span></div>
+            <div><b id="kCoret">0</b><span>dicoret</span></div>
+          </div>
+          <div class="sub-catatan">
+            <h4>Riwayat interogasi</h4>
+            <ol id="kRiwayat" class="riwayat"></ol>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </section>
 </main>
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-<!-- Urutan muat: BASIS PENGETAHUAN → MODUL AI → MESIN PERMAINAN -->
+<!-- Urutan muat: SDK DATABASE → BASIS PENGETAHUAN → MODUL AI → PENYIMPANAN → MESIN PERMAINAN → MODE KELAS -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="js/firebase-config.js"></script>
 <script src="js/kb.js"></script>
 <script src="js/ai.js"></script>
+<script src="js/db.js"></script>
 <script src="js/game.js"></script>
+<script src="js/kelas.js"></script>
 </body>
 </html>
