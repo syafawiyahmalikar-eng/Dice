@@ -20,6 +20,7 @@ dice/
     │                         pengambil keputusan, pencatat penjelasan, modul belajar
     ├── firebase-config.js  → konfigurasi database
     ├── masukan.js          → formulir masukan pemain setelah permainan
+    ├── suara.js            → efek suara (dibuat oleh browser, tanpa file audio)
     ├── db.js               → LAPISAN PENYIMPANAN: akses database (Firebase / uji lokal / offline)
     ├── game.js             → MESIN PERMAINAN: alur layar, skor, statistik, simulasi, admin
     ├── kelas.js            → MODE KELAS (moderator): ruang, voting → certainty factor, papan skor
@@ -101,3 +102,7 @@ Setiap kasus dibuka dengan cerita 4 adegan (bisa dilewati). Di Mode Kelas, moder
 ## Masukan pemain
 
 Setelah permainan selesai (main sendiri maupun di HP mahasiswa pada Mode Kelas), pemain bisa memberi bintang 1–5 untuk keseruan, kemudahan memahami penjelasan DICE, dan seberapa pintar DICE terasa, memilih label cepat, serta menulis komentar. Data tersimpan di Firebase (`masukan/`); bila offline, disimpan di perangkat dan dikirim otomatis saat database tersambung. Ringkasan, daftar komentar, dan unduhan CSV ada di menu **Admin → Masukan pemain**, cocok sebagai data kuesioner uji pengguna.
+
+## Efek suara
+
+Suara dibuat langsung oleh browser (Web Audio API), tanpa file audio: ketukan mesin tik saat menjawab, genderang saat DICE menuduh, nada cerah saat tebakan **benar**, dengung saat tebakan **salah**, fanfare saat kasus terpecahkan, dan nada "wah-wah" saat gagal. Tombol 🔊/🔇 di pojok kanan atas untuk menyalakan/mematikan (tersimpan per perangkat). Di Mode Kelas, suara keluar dari laptop moderator dan HP mahasiswa.

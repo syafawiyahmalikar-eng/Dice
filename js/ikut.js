@@ -12,6 +12,7 @@
   let timerToast;
   const toast = (p) => { const t = $("#toast"); t.textContent = p; t.classList.add("tampil"); clearTimeout(timerToast); timerToast = setTimeout(() => t.classList.remove("tampil"), 2600); };
 
+  const S_ = () => window.Suara || { benar() {}, salah() {}, menang() {}, kalah() {}, tuduh() {}, klik() {} };
   const S = { kode: null, pid: null, nama: "", ruang: null, berhenti: null, rondeTerlihat: null };
 
   // Isi otomatis dari tautan/QR
@@ -103,6 +104,11 @@
     } else if (r.status === "tuduh" && r.tuduhan) {
       j.hidden = true;
       const t = r.tuduhan;
+      const kunciV = t.id + ":" + t.vonis;
+      if (S.vonisTerakhir !== kunciV) {
+        S.vonisTerakhir = kunciV;
+        if (t.vonis === "benar") S_().benar(); else if (t.vonis === "salah") S_().salah(); else S_().tuduh();
+      }
       const v = t.vonis === "benar" ? " ✔ BENAR!" : t.vonis === "salah" ? " ✘ SALAH" : "";
       setStatus(`Detektif menuduh (tebakan ke-${t.keKe})`, `${t.nama}${v}`);
     } else if (r.status === "selesai" && r.hasil) {
@@ -126,6 +132,7 @@
     if (!b || !S.ruang || S.ruang.status !== "tanya" || !S.ruang.pertanyaan) return;
     const qid = S.ruang.pertanyaan.id;
     try {
+      S_().klik();
       await DB.tulis(`ruang/${S.kode}/suara/${qid}/${S.pid}`, b.dataset.jawab);
       if (navigator.vibrate) navigator.vibrate(30);
     } catch (err) { toast("Gagal mengirim suara. Coba lagi."); }

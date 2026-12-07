@@ -72,6 +72,9 @@
   const kasusUntukBenda = (id) => KB.kasus.find((k) => k.benda.some((b) => b.id === id)) ||
     { id: (belajar.data.bendaBaru.find((e) => e.id === id) || {}).kasusId };
 
+  /** Efek suara (aman bila js/suara.js tidak termuat) */
+  const S_ = () => window.Suara || { benar() {}, salah() {}, menang() {}, kalah() {}, tuduh() {}, klik() {} };
+
   /* ---------- Pembelajaran otomatis ---------- */
   /** Opsi pengetahuan untuk Modul AI: pengalaman bermain (jika fitur belajar aktif) */
   function opsiBelajar() {
@@ -310,6 +313,7 @@
       setGelembung(`Pertanyaan ${l.ke} dari maks. ${l.batas}`, l.atribut.tanya);
       kunciJawab(false); S.sibuk = false;
     } else if (l.jenis === "tebak") {
+      S_().tuduh();
       $("#areaJawab").hidden = true; $("#areaTuduh").hidden = false;
       setGelembung("Detektif menyimpulkan:", "Saya rasa saya sudah tahu…");
       $("#tuduhIkon").innerHTML = ikonB(l.benda);
@@ -325,6 +329,7 @@
   function jawab(kode) {
     if (S.sibuk || S.selesai || !ai.pertanyaanAktif) return;
     S.sibuk = true; kunciJawab(true);
+    S_().klik();
     const a = ai.pertanyaanAktif;
     S.jawabanPemain[a.id] = kode;
     ai.kirimJawaban(a.id, kode);
@@ -352,7 +357,8 @@
       toast(benar ? `Catatan berkas: barang buktimu memang ${S.rahasia.nama}. Dicatat sebagai BENAR.`
                   : `Catatan berkas: barang buktimu adalah ${S.rahasia.nama}, bukan ${t.benda.nama}. Dicatat sebagai SALAH.`, 3600);
     }
-    if (benar) { akhiriRonde(true); return; }
+    if (benar) { S_().benar(); setTimeout(() => akhiriRonde(true), 700); S.sibuk = true; return; }
+    S_().salah();
     ai.tolakTebakan(t.benda.id);
     S.sibuk = true;
     setGelembung("Detektif menggaruk kepala:", `Bukan ${t.benda.nama}? Baik, interogasi dilanjutkan.`);
@@ -384,6 +390,7 @@
     // AI belajar dari ronde ini: mesin permainan tahu barang bukti yang sebenarnya
     if (!S.rahasia.baru) rekamPengalaman(S.rahasia.id, ai.riwayat);
 
+    setTimeout(() => (menang ? S_().menang() : S_().kalah()), 250);
     const cap = $("#stempelHasil");
     cap.textContent = menang ? "KASUS TERPECAHKAN" : "KASUS BELUM TERPECAHKAN";
     cap.classList.toggle("kalah", !menang);

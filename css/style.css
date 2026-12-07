@@ -482,3 +482,8 @@ svg.ikon { width: 100%; height: 100%; display: block; fill: currentColor; }
 .hp-masukan:not(:empty) { background: var(--malam-2); border: 1px solid var(--garis); border-radius: var(--radius); padding: 1rem; margin-top: 1rem; }
 .hp-masukan .baris-skala { flex-direction: column; align-items: flex-start; gap: .3rem; }
 .hp-masukan .bintang button { font-size: 2rem; }
+
+/* Tombol suara */
+.tombol-suara { background: var(--malam-3); border: 1px solid var(--garis); color: var(--teks); border-radius: 99px; width: 34px; height: 34px; display: inline-grid; place-items: center; font-size: 1rem; padding: 0; }
+.tombol-suara:hover { border-color: var(--amber); }
+.kanan-hp { display: inline-flex; align-items: center; gap: .5rem; }

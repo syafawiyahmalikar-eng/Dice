@@ -29,6 +29,7 @@
   const URUTAN = ["ya", "mungkin", "tidak_tahu", "mungkin_tidak", "tidak"];
   const $ = (s) => document.querySelector(s);
   const JEDA_VONIS = 2600;
+  const S_ = () => window.Suara || { benar() {}, salah() {}, menang() {}, kalah() {}, tuduh() {}, klik() {} };
 
   const K = {
     kode: null, ai: null, pool: [], rahasia: null, kasusId: null, kesulitan: "normal",
@@ -213,6 +214,7 @@
       });
       renderSuara();
     } else if (l.jenis === "tebak") {
+      S_().tuduh();
       K.qid = null;
       tampil("tuduh");
       setGelembung("Detektif menyimpulkan:", "Saya rasa saya sudah tahu…");
@@ -230,6 +232,7 @@
       setTimeout(async () => {
         $("#kVonis").className = "vonis " + (benar ? "benar" : "salah");
         $("#kVonis").textContent = benar ? "✔ BENAR! Itu barang buktinya." : `✘ SALAH. Bukan ${l.benda.nama}.`;
+        benar ? S_().benar() : S_().salah();
         await DB.perbarui("ruang/" + K.kode + "/tuduhan", { vonis: benar ? "benar" : "salah" });
         if (benar) setTimeout(() => selesai(true), 1400);
         else { K.ai.tolakTebakan(l.benda.id); setTimeout(lanjut, JEDA_VONIS); }
@@ -242,6 +245,7 @@
   async function kunciSuara() {
     if (K.mengunci || !K.qid || !K.ai || !K.ai.pertanyaanAktif) return;
     K.mengunci = true;
+    S_().klik();
     const a = K.ai.pertanyaanAktif;
     const { jumlah, n, cf } = hitungSuara();
     const suara = suaraSaatIni();
@@ -269,6 +273,7 @@
   $("#btnKunciSuara").addEventListener("click", () => kunciSuara());
 
   async function selesai(menang, alasan) {
+    setTimeout(() => (menang ? S_().menang() : S_().kalah()), 200);
     tampil("selesai");
     const cap = $("#kStempel");
     cap.textContent = menang ? "KASUS TERPECAHKAN" : "KASUS BELUM TERPECAHKAN";
