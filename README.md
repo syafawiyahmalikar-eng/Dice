@@ -109,3 +109,7 @@ Setelah permainan selesai (main sendiri maupun di HP mahasiswa pada Mode Kelas),
 Suara dibuat langsung oleh browser (Web Audio API), tanpa file audio: ketukan mesin tik saat menjawab, genderang saat DICE menuduh, nada cerah saat tebakan **benar**, dengung saat tebakan **salah**, fanfare saat kasus terpecahkan, dan nada "wah-wah" saat gagal. Tombol 🔊/🔇 di pojok kanan atas untuk menyalakan/mematikan (tersimpan per perangkat).
 
 **Musik latar** (`assets/musik-latar.mp3`) diputar berulang di halaman utama dan layar proyektor (tidak di HP mahasiswa), mulai setelah klik pertama, otomatis dipelankan saat DICE menuduh atau mengumumkan hasil, dan berhenti saat tab ditinggalkan. Tombol 🎵 untuk menyalakan/mematikan. Volume diatur di `js/suara.js` (VOL_MUSIK). Di Mode Kelas, suara keluar dari laptop moderator dan HP mahasiswa.
+
+## Layar sambutan
+
+Saat web dibuka, muncul layar **WELCOME TO DICE** beranimasi (sekali per sesi browser). Tombol **Masuk ke Markas Detektif** sekaligus menyalakan musik latar dan efek suara. Tambahkan `?sambutan=1` di alamat untuk menampilkannya lagi (misalnya saat demo).

@@ -488,3 +488,54 @@ svg.ikon { width: 100%; height: 100%; display: block; fill: currentColor; }
 .tombol-suara:hover { border-color: var(--amber); }
 .kanan-hp { display: inline-flex; align-items: center; gap: .5rem; }
 .tombol-suara.mati { opacity: .45; text-decoration: line-through; }
+
+/* ===================== LAYAR SAMBUTAN ===================== */
+html.sambutan-terbuka, html.sambutan-terbuka body { overflow: hidden; }
+.sambutan { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; overflow: hidden;
+  background: radial-gradient(1200px 700px at 50% 45%, #1d2129 0%, #0b0c0f 70%); color: var(--teks); transition: opacity .8s ease, transform .8s ease; }
+.sambutan.keluar { opacity: 0; transform: scale(1.06); pointer-events: none; }
+.sb-sorot { position: absolute; width: 520px; height: 520px; border-radius: 50%; left: -10%; top: -10%;
+  background: radial-gradient(circle, rgba(224,164,58,.22), rgba(224,164,58,.06) 45%, transparent 70%);
+  filter: blur(6px); animation: sorot 9s ease-in-out infinite; pointer-events: none; }
+@keyframes sorot { 0% { transform: translate(0, 0); } 25% { transform: translate(70vw, 20vh); } 50% { transform: translate(40vw, 65vh); } 75% { transform: translate(5vw, 45vh); } 100% { transform: translate(0, 0); } }
+.sb-garis-polisi { position: absolute; left: -10%; right: -10%; bottom: 12%; transform: rotate(-4deg); background: #f2c230; color: #111; overflow: hidden; white-space: nowrap;
+  font-family: var(--mono); font-weight: 600; letter-spacing: .25em; font-size: .85rem; padding: .45rem 0; box-shadow: 0 10px 30px rgba(0,0,0,.5);
+  opacity: 0; animation: muncul .6s ease 2.1s forwards; }
+.sb-garis-polisi span { display: inline-block; animation: geser 22s linear infinite; }
+@keyframes geser { to { transform: translateX(-50%); } }
+.sb-isi { position: relative; text-align: center; padding: 2rem; max-width: 760px; }
+.sb-welcome { font-family: var(--mesin-tik); font-size: clamp(1rem, 2.4vw, 1.5rem); letter-spacing: .5em; color: var(--amber); margin: 0 0 .3rem; }
+.sb-welcome span { display: inline-block; opacity: 0; animation: ketikHuruf .05s steps(1) forwards; }
+.sb-welcome span:nth-child(1) { animation-delay: .25s } .sb-welcome span:nth-child(2) { animation-delay: .33s } .sb-welcome span:nth-child(3) { animation-delay: .41s }
+.sb-welcome span:nth-child(4) { animation-delay: .49s } .sb-welcome span:nth-child(5) { animation-delay: .57s } .sb-welcome span:nth-child(6) { animation-delay: .65s }
+.sb-welcome span:nth-child(7) { animation-delay: .73s } .sb-welcome span:nth-child(8) { animation-delay: .89s } .sb-welcome span:nth-child(9) { animation-delay: .97s }
+@keyframes ketikHuruf { to { opacity: 1; } }
+.sb-judul { font-family: var(--mesin-tik); font-weight: 400; font-size: clamp(5rem, 18vw, 11rem); line-height: .95; margin: 0; letter-spacing: .14em; color: var(--kertas);
+  text-shadow: 0 0 40px rgba(192,57,43,.35), 0 8px 0 rgba(0,0,0,.35); }
+.sb-judul span { display: inline-block; opacity: 0; transform: translateY(-80px) rotate(-12deg) scale(1.4); animation: jatuh .55s cubic-bezier(.2,1.5,.4,1) forwards; }
+.sb-judul span:nth-child(1) { animation-delay: 1.15s } .sb-judul span:nth-child(2) { animation-delay: 1.3s; color: var(--merah) }
+.sb-judul span:nth-child(3) { animation-delay: 1.45s } .sb-judul span:nth-child(4) { animation-delay: 1.6s }
+@keyframes jatuh { to { opacity: 1; transform: none; } }
+.sb-kepanjangan, .sb-tagline, .sb-tombol, .sb-catatan { opacity: 0; animation: muncul .7s ease forwards; }
+.sb-kepanjangan { animation-delay: 1.95s; font-size: clamp(.8rem, 1.6vw, 1.05rem); letter-spacing: .28em; text-transform: uppercase; color: var(--teks-redup); margin: .9rem 0 1.2rem; }
+.sb-tagline { animation-delay: 2.25s; font-size: clamp(.95rem, 1.7vw, 1.15rem); color: #d8d1c3; line-height: 1.6; max-width: 560px; margin: 0 auto 1.6rem; }
+.sb-tombol { animation-delay: 2.55s; font-size: 1.1rem; padding: .95rem 1.8rem; box-shadow: 0 10px 30px rgba(192,57,43,.35); }
+.sb-tombol:hover { transform: translateY(-2px); }
+.sb-catatan { animation-delay: 2.8s; font-size: .8rem; color: var(--teks-redup); margin-top: .9rem; }
+@keyframes muncul { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.sb-ikon { position: absolute; width: 74px; height: 74px; color: rgba(241,232,212,.12); opacity: 0; animation: muncul 1s ease 1.8s forwards, melayang 6s ease-in-out 2.8s infinite; }
+.sb-ikon svg.ikon { width: 100%; height: 100%; }
+.sb-ikon-1 { left: -70px; top: 22%; } .sb-ikon-2 { right: -60px; top: 8%; width: 90px; height: 90px; } .sb-ikon-3 { right: -40px; bottom: 10%; }
+@keyframes melayang { 50% { transform: translateY(-12px) rotate(4deg); } }
+.sb-stempel { position: absolute; top: 9%; right: 7%; font-family: var(--mesin-tik); color: var(--merah); border: 3px solid var(--merah); padding: .3rem .9rem; font-size: clamp(.9rem, 2vw, 1.3rem);
+  letter-spacing: .2em; transform: rotate(12deg) scale(2); opacity: 0; animation: stempel .35s cubic-bezier(.2,1.6,.4,1) 2.35s forwards; }
+@keyframes stempel { to { opacity: .8; transform: rotate(12deg) scale(1); } }
+@media (max-width: 760px) {
+  .sb-ikon { display: none; }
+  .sb-stempel { top: 5%; right: 5%; }
+  .sb-garis-polisi { bottom: 6%; font-size: .7rem; }
+  .sb-welcome { letter-spacing: .3em; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sambutan *, .sambutan { animation-duration: .01s !important; animation-delay: 0s !important; }
+}
