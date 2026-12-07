@@ -108,7 +108,7 @@
       j.hidden = true;
       const h = r.hasil;
       setStatus(h.menang ? "KASUS TERPECAHKAN" : "KASUS BELUM TERPECAHKAN",
-        `${h.menang ? "AI menemukan" : "AI gagal menemukan"} ${h.barangBukti} (${h.jumlahPertanyaan} pertanyaan). Poinmu: ${saya >= 0 ? ps[saya].poin : 0}.`);
+        `${h.menang ? "DICE menemukan" : "DICE gagal menemukan"} ${h.barangBukti} (${h.jumlahPertanyaan} pertanyaan). Poinmu: ${saya >= 0 ? ps[saya].poin : 0}.`);
     }
   }
   function setStatus(label, teks) { $("#hpLabel").textContent = label; $("#hpTeks").textContent = teks; }

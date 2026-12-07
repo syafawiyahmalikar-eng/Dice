@@ -275,8 +275,8 @@
     cap.classList.toggle("kalah", !menang);
     setGelembung(menang ? "Detektif tersenyum:" : "Detektif menyerah:", menang ? `Barang buktinya ${K.rahasia.nama}. Terima kasih, para saksi!` : `Saya gagal. Barang buktinya ternyata ${K.rahasia.nama}.`);
     $("#kRingkas").innerHTML = menang
-      ? `AI menemukan <b class="ikon-sebaris">${ikonB(K.rahasia, "kecil")} ${esc(K.rahasia.nama)}</b> dalam <b>${K.ai.riwayat.length}</b> pertanyaan dan <b>${K.ai.jumlahTebakan}</b> tebakan, dari ${K.pool.length} kandidat.`
-      : `AI gagal menemukan <b class="ikon-sebaris">${ikonB(K.rahasia, "kecil")} ${esc(K.rahasia.nama)}</b>. ${esc(alasan || "")}`;
+      ? `DICE menemukan <b class="ikon-sebaris">${ikonB(K.rahasia, "kecil")} ${esc(K.rahasia.nama)}</b> dalam <b>${K.ai.riwayat.length}</b> pertanyaan dan <b>${K.ai.jumlahTebakan}</b> tebakan, dari ${K.pool.length} kandidat.`
+      : `DICE gagal menemukan <b class="ikon-sebaris">${ikonB(K.rahasia, "kecil")} ${esc(K.rahasia.nama)}</b>. ${esc(alasan || "")}`;
     const rantai = K.ai.rantaiDeduksi(K.rahasia.id);
     $("#kTabelRantai tbody").innerHTML = rantai.map((r, i) => {
       const d = K.distribusi[i] || { jumlah: {}, n: 0 };
