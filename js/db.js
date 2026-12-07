@@ -94,12 +94,20 @@
       pakai(backendOffline); selesai(DB.mode); return;
     }
     let beres = false;
+    cariURL(window.KONFIG_FIREBASE).then((hasil) => {
+      if (!hasil.url) {
+        DB.galat = hasil.pesan; pakai(backendOffline); selesai(DB.mode); return;
+      }
+      sambung({ ...window.KONFIG_FIREBASE, databaseURL: hasil.url });
+    });
+    function sambung(konfig) {
     try {
-      const app = firebase.apps.length ? firebase.app() : firebase.initializeApp(window.KONFIG_FIREBASE);
+      DB.url = konfig.databaseURL;
+      const app = firebase.apps.length ? firebase.app() : firebase.initializeApp(konfig);
       const db = app.database();
       const t = setTimeout(() => {
         if (beres) return; beres = true;
-        DB.galat = "Tidak bisa terhubung ke Firebase dalam " + BATAS_TUNGGU / 1000 + " detik. Periksa internet dan databaseURL di js/firebase-config.js.";
+        DB.galat = "Tidak bisa terhubung ke Firebase dalam " + BATAS_TUNGGU / 1000 + " detik (" + konfig.databaseURL + "). Periksa internet dan pastikan Realtime Database sudah dibuat.";
         pakai(backendOffline); selesai(DB.mode);
       }, BATAS_TUNGGU);
       db.ref(".info/connected").on("value", (s) => {
@@ -109,7 +117,39 @@
       DB.galat = "Gagal memulai Firebase: " + e.message;
       pakai(backendOffline); selesai(DB.mode);
     }
+    }
   });
+
+  /**
+   * Cari alamat Realtime Database yang benar. Alamat bergantung pada lokasi
+   * database yang dipilih saat dibuat, jadi semua kemungkinan dicoba.
+   *   200 → database ada & bisa dibaca;  401/403 → database ada tapi aturan menolak
+   *   404 → tidak ada database di alamat itu
+   */
+  async function cariURL(k) {
+    const id = k.projectId;
+    const calon = [...new Set([
+      k.databaseURL,
+      `https://${id}-default-rtdb.asia-southeast1.firebasedatabase.app`,
+      `https://${id}-default-rtdb.firebaseio.com`,
+      `https://${id}-default-rtdb.europe-west1.firebasedatabase.app`,
+      `https://${id}.firebaseio.com`
+    ].filter(Boolean).map((u) => u.replace(/\/+$/, "")))];
+    const uji = (u) => {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 6000);
+      return fetch(u + "/.json?shallow=true", { signal: ctrl.signal, cache: "no-store" })
+        .then((r) => ({ u, status: r.status }))
+        .catch(() => ({ u, status: 0 }))
+        .finally(() => clearTimeout(t));
+    };
+    const hasil = await Promise.all(calon.map(uji));
+    const ada = hasil.find((h) => h.status === 200) || hasil.find((h) => h.status === 401 || h.status === 403);
+    if (ada && ada.status === 200) return { url: ada.u };
+    if (ada) return { url: null, pesan: "Database ditemukan, tetapi aturan keamanannya menolak akses. Buka Firebase Console → Realtime Database → Rules, lalu salin isi database.rules.json dan klik Publish." };
+    if (hasil.every((h) => h.status === 0)) return { url: k.databaseURL, pesan: "" };   // jaringan memblokir uji, coba langsung lewat SDK
+    return { url: null, pesan: "Realtime Database belum dibuat di proyek Firebase \"" + id + "\". Buka Firebase Console → Build → Realtime Database → Create Database (lokasi Singapore, Start in test mode)." };
+  }
 
   DB.daring = () => DB.mode === "firebase" || DB.mode === "lokal";
   DB.kunciAman = (s) => String(s).replace(/[.#$\[\]\/]/g, "_");
