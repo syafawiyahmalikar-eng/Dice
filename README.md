@@ -55,7 +55,7 @@ Alternatif: seret folder ini ke https://app.netlify.com/drop.
 
 ## Hal yang perlu diketahui
 
-- **PIN admin** bawaan adalah `1234`. Ubah di `js/game.js` (KONFIG.pinAdmin) sebelum demo.
+- **PIN admin** diatur di `js/game.js` (KONFIG.pinAdmin).
 - **Pembelajaran dan statistik** disimpan di database bersama bila terhubung (dan selalu juga di localStorage sebagai cadangan). Menu Admin → *Ekspor basis pengetahuan (JSON)* dapat dipakai untuk memindahkan hasil pembelajaran ke `kb.js` secara permanen.
 - **Aturan AI** (ambang 85%, selisih 15 poin, batas pertanyaan, dll.) ada di objek `ATURAN` di bagian atas `js/ai.js`.
 - **Bukti AI berguna:** menu Statistik → Simulasi otomatis membandingkan AI heuristik dengan pertanyaan acak. Hasilnya bisa diunduh sebagai CSV untuk laporan.

@@ -13,7 +13,7 @@
   "use strict";
 
   const KONFIG = {
-    pinAdmin: "1234",              // ganti sebelum demo
+    pinAdmin: "2005",              // ganti sebelum demo
     jedaBerpikir: 550,             // ms, efek "detektif berpikir"
     kunciStatistik: "detektifAI_statistik_v1",
     kunciPengaturan: "detektifAI_pengaturan_v1"
