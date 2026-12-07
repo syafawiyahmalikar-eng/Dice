@@ -102,7 +102,23 @@
   }
 
   /* =================== NAVIGASI LAYAR =================== */
+  /* ---------- Transisi antarlayar (tirai berkas + suara) ---------- */
+  const kurangiGerak = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let timerTransisi = null;
   function ke(nama) {
+    const sekarang = document.querySelector(".layar.aktif");
+    const tirai = document.getElementById("tirai");
+    if (!tirai || kurangiGerak || !sekarang || sekarang.id === "layar-" + nama) { gantiLayar(nama); return; }
+    if (window.Suara && window.Suara.transisi) window.Suara.transisi();
+    clearTimeout(timerTransisi);
+    tirai.classList.remove("jalan"); void tirai.offsetWidth; tirai.classList.add("jalan");
+    const label = { menu: "MARKAS DETEKTIF", pilih: "PILIH BERKAS", cerita: "BERKAS DIBUKA", berkas: "BARANG BUKTI", interogasi: "RUANG INTEROGASI",
+      hasil: "LAPORAN KASUS", statistik: "STATISTIK", cara: "CARA BERMAIN", admin: "RUANG ARSIP", "kelas-siap": "MODE KELAS", "kelas-ruang": "RUANG KELAS" }[nama] || "DICE";
+    tirai.querySelector(".tirai-label").textContent = label;
+    timerTransisi = setTimeout(() => gantiLayar(nama), 330);
+    setTimeout(() => tirai.classList.remove("jalan"), 820);
+  }
+  function gantiLayar(nama) {
     $$(".layar").forEach((l) => l.classList.remove("aktif"));
     $("#layar-" + nama).classList.add("aktif");
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -111,6 +127,11 @@
     if (nama === "admin") renderAdmin();
     document.dispatchEvent(new CustomEvent("layar", { detail: nama }));
   }
+  // Klik lembut untuk tombol & kartu (tombol jawaban punya suara sendiri)
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest(".btn, .opsi, .kartu-kasus, .kartu-benda, .tautan, .chip-pilih button");
+    if (b && !b.closest("[data-ke]") && !b.closest(".sambutan") && !b.disabled && window.Suara && window.Suara.tombol) window.Suara.tombol();
+  }, true);
   document.addEventListener("click", (e) => {
     const t = e.target.closest("[data-ke]");
     if (!t) return;

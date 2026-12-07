@@ -39,7 +39,7 @@
 
   function tutup() {
     try { sessionStorage.setItem(KUNCI, "1"); } catch (e) { /* abaikan */ }
-    if (window.Suara) { try { window.Suara.menang(); } catch (e) { /* abaikan */ } }
+    if (window.Suara) { try { (window.Suara.masuk || window.Suara.menang).call(window.Suara); } catch (e) { /* abaikan */ } }
     el.classList.add("keluar");
     document.documentElement.classList.remove("sambutan-terbuka");
     setTimeout(() => el.remove(), 900);

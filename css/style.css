@@ -539,3 +539,27 @@ html.sambutan-terbuka, html.sambutan-terbuka body { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .sambutan *, .sambutan { animation-duration: .01s !important; animation-delay: 0s !important; }
 }
+
+/* ===================== TRANSISI ANTARLAYAR ===================== */
+.tirai { position: fixed; inset: 0; z-index: 90; pointer-events: none; overflow: hidden; }
+.tirai-panel { position: absolute; top: -10%; bottom: -10%; left: -30%; width: 160%; transform: translateX(-110%) skewX(-12deg);
+  background:
+    repeating-linear-gradient(90deg, transparent 0 46px, rgba(0,0,0,.08) 46px 48px),
+    linear-gradient(90deg, #1b1f26 0%, #23272f 45%, var(--aksen-kasus) 45.4%, var(--aksen-kasus) 46.6%, #23272f 47%, #1b1f26 100%);
+  box-shadow: 0 0 60px rgba(0,0,0,.7); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .4rem; }
+.tirai.jalan { pointer-events: auto; }
+.tirai.jalan .tirai-panel { animation: tiraiSapu .8s cubic-bezier(.7,0,.3,1) forwards; }
+@keyframes tiraiSapu {
+  0% { transform: translateX(-110%) skewX(-12deg); }
+  40%, 55% { transform: translateX(0) skewX(-12deg); }
+  100% { transform: translateX(110%) skewX(-12deg); }
+}
+.tirai-logo { font-family: var(--mesin-tik); font-size: clamp(3rem, 9vw, 6rem); letter-spacing: .18em; color: var(--kertas); transform: skewX(12deg); line-height: 1; }
+.tirai-logo b { color: var(--merah); font-weight: 400; }
+.tirai-label { font-family: var(--mono); font-size: .85rem; letter-spacing: .4em; color: var(--amber); transform: skewX(12deg); }
+.layar.aktif { animation: masukLayar .45s ease; }
+@keyframes masukLayar { from { opacity: 0; transform: translateY(14px) scale(.99); } to { opacity: 1; transform: none; } }
+/* Keluar dari layar sambutan: lingkaran menyempit seperti lensa kamera */
+.sambutan.keluar { animation: irisTutup .85s cubic-bezier(.7,0,.3,1) forwards; opacity: 1; transform: none; }
+@keyframes irisTutup { 0% { clip-path: circle(150% at 50% 50%); } 100% { clip-path: circle(0% at 50% 50%); } }
+@media (prefers-reduced-motion: reduce) { .tirai { display: none; } .layar.aktif { animation: none; } }

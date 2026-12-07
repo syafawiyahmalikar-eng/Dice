@@ -113,3 +113,7 @@ Suara dibuat langsung oleh browser (Web Audio API), tanpa file audio: ketukan me
 ## Layar sambutan
 
 Saat web dibuka, muncul layar **WELCOME TO DICE** beranimasi (sekali per sesi browser). Tombol **Masuk ke Markas Detektif** sekaligus menyalakan musik latar dan efek suara. Tambahkan `?sambutan=1` di alamat untuk menampilkannya lagi (misalnya saat demo).
+
+## Transisi
+
+Setiap pindah layar, tirai bergaya berkas detektif menyapu layar dengan logo DICE dan nama tujuan (mis. "RUANG INTEROGASI"), disertai suara "wuss". Tombol berbunyi klik lembut, dan tombol di layar sambutan memunculkan efek lensa kamera menutup dengan suara "masuk markas". Animasi otomatis dimatikan untuk perangkat yang mengaktifkan pengaturan *kurangi gerakan*.
