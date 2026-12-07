@@ -89,6 +89,7 @@ Setiap kasus dibuka dengan cerita 4 adegan (bisa dilewati). Di Mode Kelas, moder
 - Ikon `gi:*`: [game-icons.net](https://game-icons.net) oleh Lorc, Delapouite, dan kontributor, lisensi CC BY 3.0.
 - Ikon `mdi:*`: [Material Design Icons](https://pictogrammers.com/library/mdi/) oleh Pictogrammers, lisensi Apache 2.0.
 - Ikon `x:*`: digambar khusus untuk game ini.
+- Musik latar: "Game Music" oleh vaitsez (berkas dari pengguna; sesuaikan kredit dengan sumber unduhannya, misalnya Pixabay).
 
 ## AI yang belajar
 
@@ -105,4 +106,6 @@ Setelah permainan selesai (main sendiri maupun di HP mahasiswa pada Mode Kelas),
 
 ## Efek suara
 
-Suara dibuat langsung oleh browser (Web Audio API), tanpa file audio: ketukan mesin tik saat menjawab, genderang saat DICE menuduh, nada cerah saat tebakan **benar**, dengung saat tebakan **salah**, fanfare saat kasus terpecahkan, dan nada "wah-wah" saat gagal. Tombol 🔊/🔇 di pojok kanan atas untuk menyalakan/mematikan (tersimpan per perangkat). Di Mode Kelas, suara keluar dari laptop moderator dan HP mahasiswa.
+Suara dibuat langsung oleh browser (Web Audio API), tanpa file audio: ketukan mesin tik saat menjawab, genderang saat DICE menuduh, nada cerah saat tebakan **benar**, dengung saat tebakan **salah**, fanfare saat kasus terpecahkan, dan nada "wah-wah" saat gagal. Tombol 🔊/🔇 di pojok kanan atas untuk menyalakan/mematikan (tersimpan per perangkat).
+
+**Musik latar** (`assets/musik-latar.mp3`) diputar berulang di halaman utama dan layar proyektor (tidak di HP mahasiswa), mulai setelah klik pertama, otomatis dipelankan saat DICE menuduh atau mengumumkan hasil, dan berhenti saat tab ditinggalkan. Tombol 🎵 untuk menyalakan/mematikan. Volume diatur di `js/suara.js` (VOL_MUSIK). Di Mode Kelas, suara keluar dari laptop moderator dan HP mahasiswa.

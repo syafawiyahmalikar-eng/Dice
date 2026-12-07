@@ -10,6 +10,9 @@
 (function () {
   "use strict";
   const KUNCI = "detektifAI_suara_v1";
+  const KUNCI_MUSIK = "detektifAI_musik_v1";
+  const VOL_MUSIK = 0.22;       // volume musik latar (0..1)
+  const VOL_REDAM = 0.07;       // volume saat momen penting (menuduh, hasil)
   let aktif = true;
   try { aktif = localStorage.getItem(KUNCI) !== "mati"; } catch (e) { /* abaikan */ }
   let ctx = null, master = null;
@@ -57,6 +60,44 @@
     s.start(t);
   }
 
+  /* ---------------- MUSIK LATAR (file audio, diulang) ---------------- */
+  let musikAktif = true;
+  try { musikAktif = localStorage.getItem(KUNCI_MUSIK) !== "mati"; } catch (e) { /* abaikan */ }
+  let audio = null, timerFade = null, timerRedam = null;
+  const sumberMusik = () => (document.querySelector("meta[name=musik-latar]") || {}).content || null;
+  function ambilAudio() {
+    if (audio || !sumberMusik()) return audio;
+    audio = new Audio(sumberMusik());
+    audio.loop = true; audio.preload = "auto"; audio.volume = 0;
+    return audio;
+  }
+  function fade(ke, ms = 900) {
+    const a = ambilAudio(); if (!a) return;
+    clearInterval(timerFade);
+    const awal = a.volume, langkah = 20, n = Math.max(1, Math.round(ms / langkah)); let i = 0;
+    timerFade = setInterval(() => {
+      i++; a.volume = Math.max(0, Math.min(1, awal + (ke - awal) * (i / n)));
+      if (i >= n) { clearInterval(timerFade); if (ke === 0) a.pause(); }
+    }, langkah);
+  }
+  function putarMusik() {
+    if (!musikAktif) return;
+    const a = ambilAudio(); if (!a) return;
+    const p = a.play(); if (p && p.catch) p.catch(() => { /* menunggu interaksi pengguna */ });
+    fade(VOL_MUSIK);
+  }
+  ["pointerdown", "keydown"].forEach((ev) => window.addEventListener(ev, () => { if (musikAktif && (!audio || audio.paused)) putarMusik(); }, { passive: true }));
+  document.addEventListener("visibilitychange", () => {
+    if (!audio) return;
+    if (document.hidden) audio.pause(); else if (musikAktif) putarMusik();
+  });
+  /** Pelankan musik sejenak agar efek suara penting terdengar jelas */
+  function redam(ms = 1800) {
+    if (!audio || audio.paused) return;
+    clearTimeout(timerRedam); fade(VOL_REDAM, 200);
+    timerRedam = setTimeout(() => { if (musikAktif) fade(VOL_MUSIK, 900); }, ms);
+  }
+
   const Suara = {
     get aktif() { return aktif; },
     setAktif(v) {
@@ -65,19 +106,34 @@
       if (aktif) { siapkan(); Suara.klik(); }
       document.querySelectorAll("[data-tombol-suara]").forEach(perbaruiTombol);
     },
+    get musikAktif() { return musikAktif; },
+    setMusik(v) {
+      musikAktif = !!v;
+      try { localStorage.setItem(KUNCI_MUSIK, musikAktif ? "nyala" : "mati"); } catch (e) { /* abaikan */ }
+      musikAktif ? putarMusik() : fade(0, 500);
+      document.querySelectorAll("[data-tombol-musik]").forEach(perbaruiTombolMusik);
+    },
+    pasangTombolMusik(el) {
+      if (!el) return;
+      if (!sumberMusik()) { el.hidden = true; return; }
+      el.setAttribute("data-tombol-musik", "");
+      perbaruiTombolMusik(el);
+      el.addEventListener("click", (e) => { e.stopPropagation(); Suara.setMusik(!musikAktif); });
+    },
+    redam,
     /** Tebakan benar: arpeggio naik yang cerah */
-    benar() { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => nada(f, i * 0.085, 0.28, "triangle", 0.32)); nada(1568, 0.34, 0.35, "sine", 0.12); },
+    benar() { redam(1500); [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => nada(f, i * 0.085, 0.28, "triangle", 0.32)); nada(1568, 0.34, 0.35, "sine", 0.12); },
     /** Tebakan salah: dengung rendah turun dua kali */
-    salah() { nada(220, 0, 0.22, "sawtooth", 0.16, 180); nada(165, 0.24, 0.38, "sawtooth", 0.16, 110); },
+    salah() { redam(1300); nada(220, 0, 0.22, "sawtooth", 0.16, 180); nada(165, 0.24, 0.38, "sawtooth", 0.16, 110); },
     /** Kasus terpecahkan: fanfare singkat */
-    menang() {
+    menang() { redam(2600);
       [[392, 0], [523.25, 0.12], [659.25, 0.24], [783.99, 0.36]].forEach(([f, t]) => nada(f, t, 0.22, "square", 0.12));
       [523.25, 659.25, 783.99, 1046.5].forEach((f) => nada(f, 0.52, 0.9, "triangle", 0.16));
     },
     /** Kasus gagal: "wah-wah" menurun */
-    kalah() { [[392, 0], [369.99, 0.28], [349.23, 0.56]].forEach(([f, t]) => nada(f, t, 0.26, "triangle", 0.25)); nada(329.63, 0.84, 0.8, "triangle", 0.25, 220); },
+    kalah() { redam(2600); [[392, 0], [369.99, 0.28], [349.23, 0.56]].forEach(([f, t]) => nada(f, t, 0.26, "triangle", 0.25)); nada(329.63, 0.84, 0.8, "triangle", 0.25, 220); },
     /** Detektif menuduh: genderang singkat + nada tegang naik */
-    tuduh() { for (let i = 0; i < 8; i++) desis(i * 0.05, 0.05, 0.12 + i * 0.015, 900); nada(196, 0, 0.5, "sine", 0.18, 392); nada(98, 0.45, 0.25, "sine", 0.35); },
+    tuduh() { redam(2200); for (let i = 0; i < 8; i++) desis(i * 0.05, 0.05, 0.12 + i * 0.015, 900); nada(196, 0, 0.5, "sine", 0.18, 392); nada(98, 0.45, 0.25, "sine", 0.35); },
     /** Ketukan mesin tik saat menjawab */
     klik() { desis(0, 0.035, 0.22, 3200); nada(1800, 0, 0.03, "square", 0.03); },
     pasangTombol(el) {
@@ -87,6 +143,12 @@
       el.addEventListener("click", () => Suara.setAktif(!aktif));
     }
   };
+  function perbaruiTombolMusik(el) {
+    el.classList.toggle("mati", !musikAktif);
+    el.textContent = "🎵";
+    el.title = musikAktif ? "Musik latar menyala (klik untuk mematikan)" : "Musik latar mati (klik untuk menyalakan)";
+    el.setAttribute("aria-label", el.title);
+  }
   function perbaruiTombol(el) {
     el.textContent = aktif ? "🔊" : "🔇";
     el.title = aktif ? "Suara menyala (klik untuk mematikan)" : "Suara mati (klik untuk menyalakan)";
