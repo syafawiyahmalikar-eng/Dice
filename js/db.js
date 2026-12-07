@@ -52,6 +52,12 @@
       perbarui: async (p, obj) => { Object.entries(obj).forEach(([k, v]) => pasang(pecah(p).concat(pecah(k)).join("/"), v)); },
       tambah: async (p, v) => { const k = kunciAcak(); pasang(p + "/" + k, v); return k; },
       hapus: async (p) => pasang(p, null),
+      tambahAngka: async (p, peta) => {
+        Object.entries(peta).forEach(([k, d]) => {
+          const jalur = pecah(p).concat(pecah(k)).join("/");
+          pasang(jalur, (Number(ambil(ambilPohon(), jalur)) || 0) + d);
+        });
+      },
       dengar(p, cb) {
         let terakhir;
         const l = () => { const v = JSON.stringify(ambil(ambilPohon(), p) ?? null); if (v !== terakhir) { terakhir = v; cb(JSON.parse(v)); } };
@@ -70,6 +76,8 @@
       perbarui: (p, obj) => db.ref(p).update(salin(obj)),
       tambah: (p, v) => { const r = db.ref(p).push(); return r.set(salin(v)).then(() => r.key); },
       hapus: (p) => db.ref(p).remove(),
+      /** Tambah beberapa angka sekaligus secara atomik (aman bila banyak perangkat menulis bersamaan) */
+      tambahAngka: (p, peta) => db.ref(p).update(Object.fromEntries(Object.entries(peta).map(([k, d]) => [k, firebase.database.ServerValue.increment(d)]))),
       dengar(p, cb) {
         const r = db.ref(p);
         const f = (s) => cb(s.val());
@@ -81,7 +89,7 @@
 
   /* ---------------- Backend OFFLINE ---------------- */
   const tolak = () => Promise.reject(new Error("Database tidak tersedia"));
-  const backendOffline = { mode: "offline", baca: tolak, tulis: tolak, perbarui: tolak, tambah: tolak, hapus: tolak, dengar: () => () => {} };
+  const backendOffline = { mode: "offline", baca: tolak, tulis: tolak, perbarui: tolak, tambah: tolak, hapus: tolak, tambahAngka: tolak, dengar: () => () => {} };
 
   /* ---------------- Inisialisasi ---------------- */
   const DB = { mode: "menghubungkan", galat: null };

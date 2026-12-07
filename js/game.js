@@ -65,12 +65,31 @@
     jawabanPemain: {},   // atributId -> jawaban
     sibuk: false,
     selesai: false,
-    pengaturan: baca(KONFIG.kunciPengaturan, { modePembanding: false })
+    pengaturan: Object.assign({ modePembanding: false, belajar: true }, baca(KONFIG.kunciPengaturan, {}))
   };
 
   const kasusById = (id) => KB.kasus.find((k) => k.id === id);
   const kasusUntukBenda = (id) => KB.kasus.find((k) => k.benda.some((b) => b.id === id)) ||
     { id: (belajar.data.bendaBaru.find((e) => e.id === id) || {}).kasusId };
+
+  /* ---------- Pembelajaran otomatis ---------- */
+  /** Opsi pengetahuan untuk Modul AI: pengalaman bermain (jika fitur belajar aktif) */
+  function opsiBelajar() {
+    if (S.pengaturan.belajar === false) return { pengalaman: {}, keraguan: {} };
+    const P = belajar.pengalaman;
+    return { pengalaman: P.benda, keraguan: P.ragu };
+  }
+  /** Rekam satu ronde (barang bukti diketahui) ke pengalaman AI, lokal + database bersama */
+  function rekamPengalaman(bendaId, riwayat) {
+    if (S.pengaturan.belajar === false || !bendaId || !riwayat || !riwayat.length) return;
+    const delta = belajar.catatRonde(bendaId, riwayat);
+    if (window.DB && DB.daring()) {
+      const peta = { ronde: 1 };
+      Object.entries(delta.benda).forEach(([k, [ya, tidak]]) => { if (ya) peta[`benda/${k}/0`] = ya; if (tidak) peta[`benda/${k}/1`] = tidak; });
+      Object.entries(delta.ragu).forEach(([a, [r, n]]) => { if (r) peta[`ragu/${a}/0`] = r; peta[`ragu/${a}/1`] = n; });
+      DB.tambahAngka("pengalaman", peta).catch((e) => console.warn("Gagal menyimpan pengalaman", e));
+    }
+  }
 
   function bangunPool() {
     if (S.arsip) {
@@ -244,7 +263,7 @@
   function mulaiInterogasi() {
     S.jawabanPemain = {}; S.selesai = false; S.sibuk = false;
     // Modul AI hanya menerima daftar kandidat & opsi, BUKAN rahasia pemain
-    ai.mulaiRonde(S.pool, { kesulitan: S.kesulitan, modePembanding: S.pengaturan.modePembanding });
+    ai.mulaiRonde(S.pool, { kesulitan: S.kesulitan, modePembanding: S.pengaturan.modePembanding, ...opsiBelajar() });
     $("#labelKasus").textContent = S.arsip ? "Mode Arsip" : kasusById(S.kasusId).nama;
     $("#hitungBatas").textContent = ai.batas;
     $("#pengingatRahasia").innerHTML = `Barang bukti rahasiamu: <b class="ikon-sebaris">${ikonB(S.rahasia, "kecil")} ${esc(S.rahasia.nama)}</b> (jangan bilang-bilang)`;
@@ -264,7 +283,7 @@
     const p = ai.ambilPenjelasan();
     $("#catatanAlasan").textContent = p.alasanPertanyaan || "-";
     $("#catatanCuriga").innerHTML = p.kecurigaan.map((k) =>
-      `<li><span class="ik-curiga">${ikonB(k)}</span><span>${esc(k.nama)}<div class="bar"><i style="width:${Math.round(k.kecocokan * 100)}%"></i></div></span><span class="pct">${persen(k.kecocokan)}</span></li>`).join("");
+      `<li><span class="ik-curiga">${ikonB(k)}</span><span>${esc(k.nama)}<div class="bar"><i style="width:${Math.round((k.posterior ?? k.kecocokan) * 100)}%"></i></div></span><span class="pct" title="Peluang Bayes; kecocokan ${persen(k.kecocokan)}">${persen(k.posterior ?? k.kecocokan)}</span></li>`).join("");
     $("#catatanAktif").textContent = p.jumlahAktif;
     $("#catatanCoret").textContent = p.jumlahDicoret;
     $("#hitungKe").textContent = ai.riwayat.length;
@@ -361,6 +380,9 @@
       bendaBaru: !!S.rahasia.baru,
       tebakanAkhir: tebakAkhir ? tebakAkhir.nama : "-"
     });
+
+    // AI belajar dari ronde ini: mesin permainan tahu barang bukti yang sebenarnya
+    if (!S.rahasia.baru) rekamPengalaman(S.rahasia.id, ai.riwayat);
 
     const cap = $("#stempelHasil");
     cap.textContent = menang ? "KASUS TERPECAHKAN" : "KASUS BELUM TERPECAHKAN";
@@ -506,8 +528,17 @@
     }).join("");
     $("#tabelStatistik tbody").innerHTML = baris;
     $("#toggPembanding").checked = S.pengaturan.modePembanding;
+    $("#toggBelajar").checked = S.pengaturan.belajar !== false;
+    const P = belajar.pengalaman;
+    const nJawab = Object.values(P.ragu || {}).reduce((t, g) => t + (g[1] || 0), 0);
+    $("#infoPengalaman").textContent = `Pengalaman AI saat ini: ${P.ronde || 0} ronde, ${Math.round(nJawab)} jawaban dipelajari, ${Object.keys(P.benda || {}).length} benda pernah dimainkan.`;
+    $("#ujiKasus").innerHTML = KB.kasus.map((k) => `<option value="${k.id}">${esc(k.nama)}</option>`).join("") + `<option value="arsip">Mode Arsip (semua)</option>`;
     $("#simKasus").innerHTML = KB.kasus.map((k) => `<option value="${k.id}">${esc(k.nama)}</option>`).join("") + `<option value="arsip">Mode Arsip (semua)</option>`;
   }
+  $("#toggBelajar").addEventListener("change", (e) => {
+    S.pengaturan.belajar = e.target.checked; tulis(KONFIG.kunciPengaturan, S.pengaturan);
+    toast(e.target.checked ? "AI belajar dari setiap permainan." : "Pembelajaran dimatikan: AI hanya memakai data pakar.");
+  });
   $("#toggPembanding").addEventListener("change", (e) => {
     S.pengaturan.modePembanding = e.target.checked; tulis(KONFIG.kunciPengaturan, S.pengaturan); perbaruiChip();
     toast(e.target.checked ? "Mode Pembanding aktif: AI memilih pertanyaan secara acak." : "Mode Pembanding nonaktif: AI memakai heuristik.");
@@ -541,7 +572,7 @@
     for (const s of pool) {
       for (let u = 0; u < ulang; u++) {
         const m = new window.ModulAI(KB.atribut);
-        m.mulaiRonde(pool, { kesulitan, modePembanding });
+        m.mulaiRonde(pool, { kesulitan, modePembanding, ...opsiBelajar() });
         let menang = false, tebakPertama = false;
         for (let i = 0; i < 200; i++) {
           const l = m.langkah();
@@ -579,13 +610,81 @@
           ${bar("AI Heuristik", "ai", H.t1, 1, persen(H.t1))}
           ${bar("Acak", "acak", A.t1, 1, persen(A.t1))}
         </div>
-        <p class="sorotan">Dengan ${pool.length} kandidat (tingkat ${kes}), heuristik pembagian seimbang ${hemat >= 0 ? `menghemat <b>${hemat}%</b> pertanyaan` : `membutuhkan ${-hemat}% pertanyaan lebih banyak`} dibanding pertanyaan acak, dan menebak benar pada percobaan pertama ${persen(H.t1)} vs ${persen(A.t1)}.</p>
+        <p class="sorotan">Dengan ${pool.length} kandidat (tingkat ${kes}), pemilihan pertanyaan berbasis information gain ${hemat >= 0 ? `menghemat <b>${hemat}%</b> pertanyaan` : `membutuhkan ${-hemat}% pertanyaan lebih banyak`} dibanding pertanyaan acak, dan menebak benar pada percobaan pertama ${persen(H.t1)} vs ${persen(A.t1)}.</p>
         <p class="redup kecil">${pool.length} benda × 3 ulangan × 2 mode = ${hasilSimTerakhir.length} permainan simulasi.</p>
         <div class="tombol-grup"><button class="btn btn-garis" id="btnUnduhSim">⬇ Unduh hasil simulasi (CSV)</button></div>`;
       $("#btnUnduhSim").onclick = () => {
         const kolom = Object.keys(hasilSimTerakhir[0]);
         unduh(`simulasi_${kid}_${kes}.csv`, "﻿" + keCSV([kolom, ...hasilSimTerakhir.map((s) => kolom.map((k) => s[k]))]));
       };
+    }, 30);
+  });
+
+  /* =================== UJI KEMAMPUAN BELAJAR =================== */
+  /** Pengalaman di memori terpisah agar uji tidak mengubah pengalaman AI yang asli */
+  class BelajarUji extends window.ModulBelajar {
+    constructor() { super(); this._p = { benda: {}, ragu: {}, ronde: 0 }; }
+    simpanPengalaman() { /* hanya di memori */ }
+  }
+  $("#btnUjiBelajar").addEventListener("click", () => {
+    const kid = $("#ujiKasus").value, keliru = +$("#ujiKeliru").value, BISING = 0.05;
+    const pool = kid === "arsip" ? KB.kasus.flatMap((k) => k.benda) : kasusById(kid).benda;
+    let benih = 20261207;
+    const acak = () => ((benih = (benih * 16807) % 2147483647) / 2147483647);
+    // "Kenyataan" di lapangan: data pakar dengan sebagian atribut terbalik
+    const nyata = {}; const dibalik = [];
+    pool.forEach((b) => { nyata[b.id] = {}; KB.atribut.forEach((a) => {
+      let v = b.benar.includes(a.id); if (acak() < keliru) { v = !v; dibalik.push([b.id, a.id]); } nyata[b.id][a.id] = v; }); });
+    const otak = new BelajarUji();
+    const main = (s) => {
+      const m = new window.ModulAI(KB.atribut);
+      m.mulaiRonde(pool, { kesulitan: "normal", pengalaman: otak.pengalaman.benda, keraguan: otak.pengalaman.ragu, acak });
+      let menang = 0, pertama = 0;
+      for (let i = 0; i < 200; i++) {
+        const l = m.langkah();
+        if (l.jenis === "tanya") { let v = nyata[s.id][l.atribut.id]; if (acak() < BISING) v = !v; m.kirimJawaban(l.atribut.id, v ? "ya" : "tidak"); }
+        else if (l.jenis === "tebak") { if (l.benda.id === s.id) { menang = 1; pertama = l.keKe === 1 ? 1 : 0; break; } m.tolakTebakan(l.benda.id); }
+        else break;
+      }
+      return { menang, pertama, q: m.riwayat.length, m };
+    };
+    const ukur = () => { let a = 0, p = 0, q = 0, n = 0; pool.forEach((s) => { for (let r = 0; r < 2; r++) { const x = main(s); a += x.menang; p += x.pertama; q += x.q; n++; } }); return { acc: a / n, t1: p / n, q: q / n }; };
+    const latihan = Math.min(2400, pool.length * (kid === "arsip" ? 10 : 15));
+    const wadah = $("#hasilUjiBelajar");
+    wadah.innerHTML = `<p class="redup">Mengukur AI sebelum belajar…</p>`;
+    $("#btnUjiBelajar").disabled = true;
+    setTimeout(() => {
+      const sebelum = ukur();
+      let selesai = 0;
+      const titik = [{ ronde: 0, ...sebelum }];
+      const langkahLatih = () => {
+        const batch = Math.min(60, latihan - selesai);
+        for (let i = 0; i < batch; i++) { const s = pool[Math.floor(acak() * pool.length)]; otak.catatRonde(s.id, main(s).m.riwayat); }
+        selesai += batch;
+        if (selesai % Math.max(60, Math.round(latihan / 4 / 60) * 60) === 0 && selesai < latihan) titik.push({ ronde: selesai, ...ukur() });
+        wadah.innerHTML = `<p class="redup">Latihan: ${selesai} / ${latihan} ronde…</p><div class="progres"><div style="width:${(selesai / latihan) * 100}%"></div></div>`;
+        if (selesai < latihan) { setTimeout(langkahLatih, 0); return; }
+        const sesudah = ukur(); titik.push({ ronde: selesai, ...sesudah });
+        // Berapa banyak data pakar keliru yang berhasil dikoreksi AI?
+        const peluang = new window.ModulAI(KB.atribut); peluang.mulaiRonde(pool, { pengalaman: otak.pengalaman.benda });
+        const teramati = dibalik.filter(([b, a]) => (otak.pengalaman.benda[b] || {})[a]);
+        const dikoreksi = teramati.filter(([b, a]) => (peluang.peluang(peluang.kandidat.find((x) => x.id === b), a) >= 0.5) === nyata[b][a]);
+        const bar = (label, kls, nilai, teks) => `<div class="baris ${kls}"><span>${label}</span><span class="trek"><i style="width:${Math.min(100, nilai * 100)}%"></i></span><span class="num">${teks}</span></div>`;
+        wadah.innerHTML = `
+          <div class="bar-banding">
+            <h4>Berhasil menebak (maks. 3 tebakan)</h4>
+            ${bar("Sebelum", "acak", sebelum.acc, persen(sebelum.acc))}
+            ${bar("Sesudah", "ai", sesudah.acc, persen(sesudah.acc))}
+            <h4>Benar pada tebakan pertama</h4>
+            ${bar("Sebelum", "acak", sebelum.t1, persen(sebelum.t1))}
+            ${bar("Sesudah", "ai", sesudah.t1, persen(sesudah.t1))}
+          </div>
+          <table class="tabel tabel-kecil"><thead><tr><th>Setelah latihan</th><th>Berhasil</th><th>Tebakan pertama</th><th>Rata-rata pertanyaan</th></tr></thead>
+          <tbody>${titik.map((t) => `<tr><td>${t.ronde} ronde</td><td class="num">${persen(t.acc)}</td><td class="num">${persen(t.t1)}</td><td class="num">${t.q.toFixed(1)}</td></tr>`).join("")}</tbody></table>
+          <p class="sorotan">Dengan ${persen(keliru)} data pakar keliru dan saksi yang kadang salah, akurasi AI naik dari <b>${persen(sebelum.acc)}</b> menjadi <b>${persen(sesudah.acc)}</b> setelah ${latihan} ronde latihan. Dari ${dibalik.length} data keliru, ${teramati.length} sempat ditanyakan saat latihan dan <b>${dikoreksi.length}</b> di antaranya (${teramati.length ? persen(dikoreksi.length / teramati.length) : "0%"}) berhasil dikoreksi sendiri oleh AI.</p>`;
+        $("#btnUjiBelajar").disabled = false;
+      };
+      setTimeout(langkahLatih, 20);
     }, 30);
   });
 
@@ -603,6 +702,7 @@
           ${e.status !== "aktif" ? `<button class="btn btn-garis" data-setujui="bendaBaru" data-i="${i}">Setujui</button>` : ""}
           ${e.status !== "ditolak" ? `<button class="btn btn-teks bahaya" data-tolak="bendaBaru" data-i="${i}">Tolak</button>` : ""}</div>
       </div>`).join("") : `<p class="redup">Belum ada.</p>`;
+    renderPengalamanAdmin();
     $("#adminKoreksi").innerHTML = d.koreksi.length ? d.koreksi.map((k, i) => `
       <div class="item-admin">
         <div><b>${esc(k.namaBenda)}</b>: ${esc(KB.atribut.find((a) => a.id === k.atributId).tanya)} → <b>${k.nilaiBaru ? "Ya" : "Tidak"}</b> <span class="redup">· ${k.sesi.length} sesi</span></div>
@@ -625,6 +725,37 @@
     const kb = { ...KB, kasus: KB.kasus.map((k) => ({ ...k, benda: belajar.terapkan(k.benda, [k.id]) })) };
     unduh("basis_pengetahuan_detektif_ai.json", JSON.stringify(kb, null, 2), "application/json");
   });
+  function renderPengalamanAdmin() {
+    const P = belajar.pengalaman;
+    const semua = KB.kasus.flatMap((k) => k.benda);
+    const m = new window.ModulAI(KB.atribut); m.mulaiRonde(semua, { pengalaman: P.benda, keraguan: P.ragu });
+    const berubah = [];
+    Object.entries(P.benda || {}).forEach(([bid, atr]) => {
+      const b = semua.find((x) => x.id === bid); if (!b) return;
+      Object.entries(atr).forEach(([aid, e]) => {
+        const pakar = m.nilaiPakar(m.kandidat.find((x) => x.id === bid), aid);
+        const p = m.peluang(m.kandidat.find((x) => x.id === bid), aid);
+        const geser = Math.abs(p - (pakar ? 0.95 : 0.05));
+        if (geser >= 0.15) berubah.push({ b, a: m.peta[aid], pakar, p, ya: e[0] || 0, tidak: e[1] || 0, geser, balik: (p >= 0.5) !== pakar });
+      });
+    });
+    berubah.sort((x, y) => y.geser - x.geser);
+    const ragu = KB.atribut.map((a) => ({ a, r: m.tingkatRagu(a.id), n: ((P.ragu || {})[a.id] || [0, 0])[1] })).filter((x) => x.r > 0).sort((x, y) => y.r - x.r).slice(0, 6);
+    $("#adminPengalaman").innerHTML = `
+      <p>AI sudah belajar dari <b>${P.ronde || 0}</b> ronde. ${berubah.filter((x) => x.balik).length} keyakinan berbalik dari data pakar, dan ${berubah.filter((x) => !x.balik).length} lainnya menjadi kurang yakin.</p>
+      ${berubah.length ? `<table class="tabel tabel-kecil"><thead><tr><th>Benda</th><th>Pertanyaan</th><th>Data pakar</th><th>Jawaban pemain (ya/tidak)</th><th>Keyakinan AI sekarang</th></tr></thead><tbody>
+        ${berubah.slice(0, 15).map((x) => `<tr><td class="ikon-sebaris">${ikonB(x.b, "kecil")} ${esc(x.b.nama)}</td><td>${esc(x.a.tanya)}</td><td>${x.pakar ? "Ya" : "Tidak"}</td><td class="num">${x.ya.toFixed(1)} / ${x.tidak.toFixed(1)}</td>
+          <td class="${x.balik ? "st-bertentangan" : ""}">${x.p >= 0.5 ? "Ya" : "Tidak"} ${persen(x.p >= 0.5 ? x.p : 1 - x.p)}${x.balik ? " (berbalik)" : ""}</td></tr>`).join("")}</tbody></table>
+        <p class="redup kecil">Keyakinan yang berbalik sebaiknya dicek: bisa jadi data pakar di kb.js memang perlu diperbaiki.</p>` : `<p class="redup">Belum ada keyakinan yang bergeser. AI perlu beberapa ronde dengan jawaban berbeda dari data pakar sebelum berubah pikiran.</p>`}
+      ${ragu.length ? `<h4 class="judul-kecil">Pertanyaan yang paling sering dijawab ragu</h4><ul class="kecil">${ragu.map((x) => `<li>${esc(x.a.tanya)}: ${persen(x.r)} ragu dari ${Math.round(x.n)} jawaban (nilainya dikurangi saat AI memilih pertanyaan)</li>`).join("")}</ul>` : ""}`;
+  }
+  $("#btnLupakan").addEventListener("click", () => {
+    if (!confirmSederhana("btnLupakan")) return;
+    belajar.lupakanPengalaman();
+    if (window.DB && DB.daring()) DB.hapus("pengalaman").catch(() => {});
+    renderAdmin(); toast("Pengalaman AI dihapus. AI kembali hanya memakai data pakar.");
+  });
+
   $("#btnResetBelajar").addEventListener("click", () => {
     if (!confirmSederhana("btnResetBelajar")) return;
     belajar.hapusSemua(); renderAdmin(); toast("Data pembelajaran dihapus.");
@@ -651,12 +782,18 @@
         await DB.tulis("pembelajaran", keRemote(belajar.data));
       } catch (e) { console.warn("Sinkron pembelajaran gagal", e); }
       belajar.onUbah = (d) => DB.tulis("pembelajaran", keRemote(d)).catch(() => {});
+      // Pengalaman bersama: dengarkan perubahan dari semua perangkat
+      try {
+        const jauh = await DB.baca("pengalaman");
+        if (!jauh && (belajar.pengalaman.ronde || 0) > 0) await DB.tulis("pengalaman", belajar.pengalaman);
+      } catch (e) { /* abaikan */ }
+      DB.dengar("pengalaman", (v) => { if (v) belajar.setPengalaman(v); });
     });
   }
 
   /* Dipakai Mode Kelas (js/kelas.js) */
   window.DetektifApp = {
-    ke, toast, esc, persen, unduh, belajar, KB, catatStatistik, tampilkanCerita, ikonB, warnaKasus,
+    ke, toast, esc, persen, unduh, belajar, KB, catatStatistik, tampilkanCerita, ikonB, warnaKasus, opsiBelajar, rekamPengalaman,
     kasusById,
     poolUntuk: (kasusId) => kasusId === "arsip"
       ? belajar.terapkan(KB.kasus.flatMap((k) => k.benda), KB.kasus.map((k) => k.id))

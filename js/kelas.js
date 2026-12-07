@@ -182,7 +182,7 @@
   function mulaiRonde() {
     K.ai = new window.ModulAI(KB.atribut);
     // Modul AI hanya menerima kandidat & opsi, BUKAN barang bukti rahasia
-    K.ai.mulaiRonde(K.pool, { kesulitan: K.kesulitan, modePembanding: false });
+    K.ai.mulaiRonde(K.pool, { kesulitan: K.kesulitan, modePembanding: false, ...A.opsiBelajar() });
     K.distribusi = [];
     $("#kRiwayat").innerHTML = "";
     $("#kHitungBatas").textContent = K.ai.batas;
@@ -193,7 +193,7 @@
     const p = K.ai.ambilPenjelasan();
     $("#kAlasan").textContent = p.alasanPertanyaan || "-";
     $("#kCuriga").innerHTML = p.kecurigaan.map((k) =>
-      `<li><span class="ik-curiga">${ikonB(k)}</span><span>${esc(k.nama)}<div class="bar"><i style="width:${Math.round(k.kecocokan * 100)}%"></i></div></span><span class="pct">${persen(k.kecocokan)}</span></li>`).join("");
+      `<li><span class="ik-curiga">${ikonB(k)}</span><span>${esc(k.nama)}<div class="bar"><i style="width:${Math.round((k.posterior ?? k.kecocokan) * 100)}%"></i></div></span><span class="pct" title="Peluang Bayes; kecocokan ${persen(k.kecocokan)}">${persen(k.posterior ?? k.kecocokan)}</span></li>`).join("");
     $("#kAktif").textContent = p.jumlahAktif; $("#kCoret").textContent = p.jumlahDicoret;
     $("#kHitungKe").textContent = K.ai.riwayat.length; $("#kHitungTebakan").textContent = K.ai.jumlahTebakan;
     $("#kBarProgres").style.width = Math.min(100, (K.ai.riwayat.length / K.ai.batas) * 100) + "%";
@@ -285,6 +285,8 @@
         <td class="num">${(d.cf >= 0 ? "+" : "") + (d.cf || 0).toFixed(2)}</td><td>${r.nilaiBenda}</td>
         <td class="st-${r.status}">${r.status === "cocok" ? "✓ cocok" : r.status === "bertentangan" ? "✗ bertentangan" : "· netral"}</td></tr>`;
     }).join("");
+    // AI belajar dari jawaban seluruh kelas
+    A.rekamPengalaman(K.rahasia.id, K.ai.riwayat);
     const ps = pesertaArr();
     A.catatStatistik({
       sumber: "kelas", ruang: K.kode, waktu: new Date().toISOString(),

@@ -190,7 +190,7 @@
             <p id="catatanAlasan" class="tulisan">Menunggu pertanyaan pertama…</p>
           </div>
           <div class="sub-catatan">
-            <h4>Daftar kecurigaan</h4>
+            <h4>Daftar kecurigaan (peluang Bayes)</h4>
             <ol id="catatanCuriga" class="daftar-curiga"></ol>
           </div>
           <div class="sub-catatan angka">
@@ -246,6 +246,12 @@
           <tbody></tbody>
         </table>
         <label class="sakelar">
+          <input type="checkbox" id="toggBelajar" checked>
+          <span class="slider"></span>
+          <span><b>AI belajar dari permainan</b>: setiap ronde memperbarui keyakinan AI (data pakar + pengalaman)</span>
+        </label>
+        <p class="redup kecil" id="infoPengalaman"></p>
+        <label class="sakelar">
           <input type="checkbox" id="toggPembanding">
           <span class="slider"></span>
           <span><b>Mode Pembanding</b>: AI memilih pertanyaan secara acak (untuk membandingkan dengan heuristik)</span>
@@ -269,6 +275,20 @@
         </div>
         <div id="hasilSimulasi"></div>
       </div>
+      <div class="panel lebar">
+        <h3>🧠 Uji kemampuan belajar AI</h3>
+        <p class="redup kecil">Menguji apakah AI bisa memperbaiki dirinya sendiri. Sebagian data pakar sengaja dibuat <b>keliru</b> (misalnya pemain di lapangan menganggap "deodoran menampung cairan" padahal data bilang tidak), dan saksi virtual kadang salah menjawab (5%). AI diuji <b>sebelum</b> belajar, lalu bermain ratusan ronde latihan, lalu diuji lagi <b>sesudah</b> belajar. Uji ini memakai memori terpisah dan tidak mengubah pengalaman AI yang asli.</p>
+        <div class="baris-input">
+          <select id="ujiKasus"></select>
+          <select id="ujiKeliru">
+            <option value="0.05">5% data pakar keliru</option>
+            <option value="0.1" selected>10% data pakar keliru</option>
+            <option value="0.2">20% data pakar keliru</option>
+          </select>
+          <button class="btn btn-utama" id="btnUjiBelajar">▶ Jalankan uji belajar</button>
+        </div>
+        <div id="hasilUjiBelajar"></div>
+      </div>
     </div>
     <div class="aksi-bawah"><button class="btn btn-teks" data-ke="menu">← Menu</button></div>
   </section>
@@ -288,11 +308,13 @@
       <ul>
         <li><b>Proposisi:</b> <code>Atribut(benda) = benar/salah</code>, misalnya <code>Logam(obeng) = benar</code>.</li>
         <li><b>Nilai jawaban:</b> Ya = +1 · Mungkin = +0,5 · Tidak Tahu = 0 · Mungkin Tidak = −0,5 · Tidak = −1.</li>
-        <li><b>Pembaruan skor:</b> <code>skor += nilaiJawaban × (+1 jika atribut benar, −1 jika salah)</code>. Kecocokan = (skor + W) / 2W, dengan W = jumlah |nilai jawaban| (sama dengan n bila semua jawaban Ya/Tidak).</li>
+        <li><b>Pembaruan skor:</b> <code>skor += nilaiJawaban × (2·P(ya) − 1)</code>. Kecocokan = (skor + W) / 2W, dengan W = jumlah |nilai jawaban| (sama dengan n bila semua jawaban Ya/Tidak).</li>
         <li><b>Mode Kelas:</b> nilai jawaban = rata-rata suara seluruh mahasiswa (certainty factor kelas); dianggap tegas bila |CF| ≥ 0,8.</li>
-        <li><b>Eliminasi:</b> benda dicoret jika bertentangan dengan 2 jawaban tegas (Ya/Tidak).</li>
-        <li><b>Pemilihan pertanyaan:</b> atribut yang membagi kandidat aktif paling mendekati 50:50.</li>
-        <li><b>Menuduh:</b> jika kecocokan ≥ 85% dan unggul ≥ 15 poin, jika sisa 1 kandidat, atau jika batas pertanyaan habis. Maksimal 3 tebakan.</li>
+        <li><b>Eliminasi:</b> benda dicoret jika bertentangan dengan 3 jawaban tegas (Ya/Tidak).</li>
+        <li><b>Pemilihan pertanyaan (information gain):</b> pertanyaan yang paling banyak mengurangi ketidakpastian (entropi, dalam bit). Pertanyaan yang sering dijawab ragu oleh pemain nilainya dikurangi.</li>
+        <li><b>Belajar:</b> setiap atribut punya peluang P(ya | benda). Awalnya dari data pakar (95%), lalu diperbarui setiap ronde: P = (0,95 × 4 + jumlah ya) / (4 + jumlah ya + jumlah tidak).</li>
+        <li><b>Peluang Bayes:</b> setiap jawaban mengubah peluang tiap kandidat menurut teorema Bayes, dengan memperhitungkan kemungkinan saksi keliru (5%).</li>
+        <li><b>Menuduh:</b> jika peluang kandidat teratas ≥ 90%, jika sisa 1 kandidat, atau jika batas pertanyaan habis. Maksimal 3 tebakan.</li>
       </ul>
     </div>
     <p class="redup kecil">Ikon: game-icons.net (Lorc, Delapouite, dkk., CC BY 3.0) dan Material Design Icons (Apache 2.0). Semua tokoh dan tempat dalam cerita adalah fiktif.</p>
@@ -317,6 +339,11 @@
       <div class="panel">
         <h3>Usulan koreksi atribut</h3>
         <div id="adminKoreksi"></div>
+      </div>
+      <div class="panel">
+        <h3>🧠 Apa yang dipelajari AI dari permainan</h3>
+        <div id="adminPengalaman"></div>
+        <div class="tombol-grup"><button class="btn btn-teks bahaya" id="btnLupakan">Lupakan semua pengalaman AI</button></div>
       </div>
       <div class="tombol-grup">
         <button class="btn btn-garis" id="btnEksporKB">⬇ Ekspor basis pengetahuan (JSON)</button>
@@ -447,7 +474,7 @@
             <p id="kAlasan" class="tulisan">-</p>
           </div>
           <div class="sub-catatan">
-            <h4>Daftar kecurigaan</h4>
+            <h4>Daftar kecurigaan (peluang Bayes)</h4>
             <ol id="kCuriga" class="daftar-curiga"></ol>
           </div>
           <div class="sub-catatan angka">

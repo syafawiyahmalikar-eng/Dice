@@ -230,6 +230,8 @@ input[type=text] { flex: 1 1 220px; }
 
 /* ---------- Statistik ---------- */
 .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; align-items: start; }
+.stat-grid .panel.lebar { grid-column: 1 / -1; }
+.tabel-kecil td, .tabel-kecil th { font-size: .8rem; }
 .sakelar { display: flex; gap: .7rem; align-items: center; margin: 1rem 0 .2rem; font-size: .88rem; cursor: pointer; }
 .sakelar input { display: none; }
 .slider { flex: none; width: 42px; height: 24px; background: var(--malam-3); border: 1px solid var(--garis); border-radius: 99px; position: relative; transition: background .2s; }

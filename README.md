@@ -80,3 +80,12 @@ Setiap kasus dibuka dengan cerita 4 adegan (bisa dilewati). Di Mode Kelas, moder
 - Ikon `gi:*`: [game-icons.net](https://game-icons.net) oleh Lorc, Delapouite, dan kontributor, lisensi CC BY 3.0.
 - Ikon `mdi:*`: [Material Design Icons](https://pictogrammers.com/library/mdi/) oleh Pictogrammers, lisensi Apache 2.0.
 - Ikon `x:*`: digambar khusus untuk game ini.
+
+## AI yang belajar
+
+- **Pemilihan pertanyaan berbasis information gain**: AI memilih pertanyaan yang paling banyak mengurangi ketidakpastian (entropi, dalam bit), ditimbang dengan peluang posterior tiap kandidat.
+- **Peluang Bayes**: setiap jawaban memperbarui peluang tiap kandidat, dengan memperhitungkan kemungkinan saksi keliru (5%). AI menuduh saat peluang kandidat teratas ≥ 90%.
+- **Belajar otomatis**: setelah setiap ronde (mode biasa maupun Mode Kelas), jawaban saksi dicatat sebagai pengalaman untuk pasangan (benda, atribut). Keyakinan AI: `P(ya) = (0,95 × 4 + jumlah ya) / (4 + jumlah ya + jumlah tidak)` (data pakar sebagai prior, pengalaman sebagai bukti). Pengalaman disimpan di Firebase (`pengalaman/`) dan dibagi ke semua perangkat.
+- **Pertanyaan yang sering dijawab ragu** nilainya dikurangi saat AI memilih pertanyaan.
+- Menu **Statistik → Uji kemampuan belajar AI** menunjukkan akurasi sebelum dan sesudah belajar. Menu **Admin** menampilkan apa yang sudah dipelajari AI dan tombol untuk melupakannya.
+- Semua parameter ada di objek `ATURAN` di bagian atas `js/ai.js`.

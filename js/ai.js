@@ -19,14 +19,22 @@
   const ATURAN = {
     nilaiJawaban: { ya: 1, mungkin: 0.5, tidak_tahu: 0, mungkin_tidak: -0.5, tidak: -1 },
     labelJawaban: { ya: "Ya", mungkin: "Mungkin", tidak_tahu: "Tidak Tahu", mungkin_tidak: "Mungkin Tidak", tidak: "Tidak" },
-    ambangKecocokan: 0.85,     // kecocokan minimal untuk menebak
-    ambangSelisih: 0.15,       // selisih minimal dengan urutan ke-2
-    batasKontradiksi: 2,       // benda dicoret jika bertentangan dengan 2 jawaban tegas
+    batasKontradiksi: 3,       // benda dicoret jika bertentangan dengan 3 jawaban tegas (tahan terhadap saksi yang keliru)
     minPertanyaan: 3,          // jangan menebak sebelum 3 pertanyaan (kecuali sisa 1 kandidat)
     maksTebakan: 3,            // maksimal tebakan per ronde
     batasPertanyaan: { mudah: 20, normal: 15, sulit: 10 },
     ambangVerifikasi: 3,       // benda baru aktif setelah diajarkan 3 sesi berbeda
-    ambangTegasVoting: 0.8     // Mode Kelas: voting dianggap "tegas" jika |rata-rata| ≥ 0,8 (≈ 90% sepakat)
+    ambangTegasVoting: 0.8,    // Mode Kelas: voting dianggap "tegas" jika |rata-rata| ≥ 0,8 (≈ 90% sepakat)
+    // --- Pembelajaran otomatis (Bayesian) ---
+    priorYakin: 0.95,          // keyakinan awal pada data pakar (kb.js): P(ya) = 0,95 bila benar, 0,05 bila salah
+    bobotPakar: 4,             // data pakar setara 4 pengamatan; pengalaman pemain menggeser keyakinan setelah cukup data
+    batasYakin: [0.03, 0.97],  // keyakinan tidak pernah mutlak 0 atau 1
+    beta: 1.5,                 // ketajaman bobot kandidat saat menghitung entropi
+    minDataRagu: 5,            // minimal data sebelum keraguan sebuah pertanyaan diperhitungkan
+    dendaRagu: 0.6,            // pertanyaan yang sering dijawab ragu nilainya dikurangi hingga 60%
+    ambangBertentangan: -0.5,  // nilai × harapan ≤ −0,5 dihitung sebagai bertentangan
+    salahSaksi: 0.05,          // perkiraan peluang saksi keliru menjawab (model ketidakpastian)
+    ambangPosterior: 0.9       // AI menuduh bila peluang posterior kandidat teratas ≥ 90%
   };
 
   const persen = (x) => Math.round(x * 100) + "%";
@@ -41,6 +49,9 @@
     /** Memulai ronde baru. kandidat: [{id,nama,ikon,benar:[...]}] */
     mulaiRonde(kandidat, opsi = {}) {
       this.kandidat = kandidat.map((b) => ({ ...b, set: new Set(b.benar) }));
+      this.pengalaman = opsi.pengalaman || {};   // {bendaId: {atributId: [ya, tidak]}}
+      this.keraguan = opsi.keraguan || {};       // {atributId: [jumlahRagu, jumlahJawaban]}
+      this.cacheP = {};
       this.batas = ATURAN.batasPertanyaan[opsi.kesulitan || "normal"];
       this.modePembanding = !!opsi.modePembanding;
       this.acak = opsi.acak || Math.random;
@@ -54,7 +65,33 @@
       this.tebakanTerakhir = null;
     }
 
-    nilaiAtribut(benda, atributId) { return benda.set.has(atributId); }
+    nilaiAtribut(benda, atributId) { return this.peluang(benda, atributId) >= 0.5; }
+    nilaiPakar(benda, atributId) { return benda.set.has(atributId); }
+
+    /**
+     * PELUANG P(jawaban "ya" | benda, atribut) — inti pembelajaran.
+     * Awalnya dari data pakar (kb.js), lalu diperbarui pengalaman bermain:
+     *   P = (prior × K + jumlahYa) / (K + jumlahYa + jumlahTidak)
+     * K = bobotPakar. Semakin banyak pemain menjawab berbeda dari data pakar,
+     * semakin jauh keyakinan AI bergeser (Bayesian, distribusi Beta).
+     */
+    peluang(benda, atributId) {
+      const k = benda.id + "|" + atributId;
+      if (k in this.cacheP) return this.cacheP[k];
+      const prior = this.nilaiPakar(benda, atributId) ? ATURAN.priorYakin : 1 - ATURAN.priorYakin;
+      const e = (this.pengalaman[benda.id] || {})[atributId];
+      const K = ATURAN.bobotPakar;
+      let p = e ? (prior * K + (e[0] || 0)) / (K + (e[0] || 0) + (e[1] || 0)) : prior;
+      p = Math.min(ATURAN.batasYakin[1], Math.max(ATURAN.batasYakin[0], p));
+      return (this.cacheP[k] = p);
+    }
+    /** Harapan nilai jawaban saksi untuk benda ini: −1 (pasti tidak) … +1 (pasti ya) */
+    harapan(benda, atributId) { return 2 * this.peluang(benda, atributId) - 1; }
+    /** Seberapa sering pertanyaan ini dijawab ragu oleh pemain (0..1) */
+    tingkatRagu(atributId) {
+      const r = this.keraguan[atributId];
+      return r && (r[1] || 0) >= ATURAN.minDataRagu ? (r[0] || 0) / r[1] : 0;
+    }
 
     /** Kandidat yang belum dicoret dan belum ditolak */
     aktif() {
@@ -72,12 +109,31 @@
       return (this.skor[id] + W) / (2 * W);
     }
 
+    /**
+     * PELUANG POSTERIOR (teorema Bayes) tiap kandidat yang belum ditolak.
+     * Kemungkinan satu jawaban bernilai x (−1..+1) untuk benda b:
+     *   L = 0,5 + 0,5 · x · (2·P(ya|b) − 1) · (1 − 2ε),  ε = peluang saksi keliru
+     * Posterior ∝ Π L (prior seragam). Jawaban "Tidak Tahu" (x = 0) netral.
+     */
+    posterior() {
+      if (this._post && this._post.n === this.riwayat.length && this._post.d === this.ditolak.size) return this._post.v;
+      const calon = this.kandidat.filter((b) => !this.ditolak.has(b.id));
+      const f = 1 - 2 * ATURAN.salahSaksi;
+      const logL = calon.map((b) => this.riwayat.reduce((t, r) =>
+        t + Math.log(Math.max(1e-6, 0.5 + 0.5 * r.nilai * this.harapan(b, r.atributId) * f)), 0));
+      const maks = Math.max(...logL);
+      const w = logL.map((x) => Math.exp(x - maks)), W = w.reduce((a, b) => a + b, 0);
+      const v = Object.fromEntries(calon.map((b, i) => [b.id, w[i] / W]));
+      this._post = { n: this.riwayat.length, d: this.ditolak.size, v };
+      return v;
+    }
+
     /** Urutan kecurigaan (hanya yang belum ditolak) */
     peringkat() {
       return this.kandidat
         .filter((b) => !this.ditolak.has(b.id))
-        .map((b) => ({ benda: b, kecocokan: this.kecocokan(b.id), dicoret: this.kontra[b.id] >= ATURAN.batasKontradiksi }))
-        .sort((x, y) => (x.dicoret - y.dicoret) || (y.kecocokan - x.kecocokan));
+        .map((b) => ({ benda: b, kecocokan: this.kecocokan(b.id), posterior: this.posterior()[b.id] || 0, dicoret: this.kontra[b.id] >= ATURAN.batasKontradiksi }))
+        .sort((x, y) => (x.dicoret - y.dicoret) || (y.posterior - x.posterior) || (y.kecocokan - x.kecocokan));
     }
 
     /* ------------------- 1. PEMILIH PERTANYAAN ------------------- */
@@ -96,23 +152,36 @@
         return a;
       }
 
-      // Hitung seberapa seimbang tiap atribut membagi kandidat aktif
+      /*
+       * INFORMATION GAIN: pilih pertanyaan yang paling mengurangi ketidakpastian.
+       * Bobot kandidat w = peluang posterior. Untuk tiap atribut a:
+       *   P(ya) = Σ w·p(a) / Σ w
+       *   IG(a) = H(w) − [P(ya)·H(w | ya) + P(tidak)·H(w | tidak)]   (dalam bit)
+       * lalu dikurangi bila pertanyaan itu sering dijawab ragu oleh pemain.
+       */
+      const sumber = N > 0 ? aktif : this.kandidat.filter((b) => !this.ditolak.has(b.id));
+      const post = this.posterior();
+      const w = sumber.map((b) => post[b.id] || 0);
+      const H = (arr) => { const t = arr.reduce((a, b) => a + b, 0); if (t <= 0) return 0; return -arr.reduce((h, x) => (x > 0 ? h + (x / t) * Math.log2(x / t) : h), 0); };
+      const H0 = H(w);
       const nilai = belum.map((a) => {
-        const t = aktif.filter((b) => this.nilaiAtribut(b, a.id)).length;
-        return { a, t, selisih: Math.abs(2 * t - N), informatif: t > 0 && t < N };
-      });
-      const pool = nilai.some((x) => x.informatif) ? nilai.filter((x) => x.informatif) : nilai;
-      const min = Math.min(...pool.map((x) => x.selisih));
-      const terbaik = pool.filter((x) => x.selisih === min);
-      const pilih = terbaik[Math.floor(this.acak() * terbaik.length)];
-      const cadangan = pool.filter((x) => x !== pilih).sort((x, y) => x.selisih - y.selisih)[0];
+        const ps = sumber.map((b) => this.peluang(b, a.id));
+        const wy = w.map((x, i) => x * ps[i]), wt = w.map((x, i) => x * (1 - ps[i]));
+        const Wy = wy.reduce((x, y) => x + y, 0), Wt = wt.reduce((x, y) => x + y, 0), Wa = Wy + Wt;
+        const py = Wa ? Wy / Wa : 0.5;
+        const ig = Math.max(0, H0 - (py * H(wy) + (1 - py) * H(wt)));
+        const ragu = this.tingkatRagu(a.id);
+        const t = sumber.filter((b, i) => ps[i] >= 0.5).length;
+        return { a, t, py, ig, ragu, nilai: ig * (1 - ATURAN.dendaRagu * ragu) + this.acak() * 1e-6 };
+      }).sort((x, y) => y.nilai - x.nilai);
+      const pilih = nilai[0], cadangan = nilai[1];
 
       this.alasanTerakhir =
-        `Dari ${N} kandidat aktif, ${pilih.t} bernilai "ya" dan ${N - pilih.t} bernilai "tidak" ` +
-        `untuk pertanyaan ini. Inilah pembagian paling seimbang` +
-        (terbaik.length > 1 ? ` (seri dengan ${terbaik.length - 1} pertanyaan lain, dipilih salah satu)` : "") +
-        `, sehingga apa pun jawabanmu, sekitar separuh kandidat bisa disingkirkan.` +
-        (cadangan ? ` Pilihan berikutnya adalah "${cadangan.a.tanya}" (${cadangan.t} vs ${N - cadangan.t}).` : "");
+        `Dari ${sumber.length} kandidat aktif, ${pilih.t} bernilai "ya" dan ${sumber.length - pilih.t} bernilai "tidak" ` +
+        `untuk pertanyaan ini (perkiraan peluang jawaban "ya" ${persen(pilih.py)}). ` +
+        `Pertanyaan ini memberi informasi terbesar: ketidakpastian turun sekitar ${pilih.ig.toFixed(2)} bit dari ${H0.toFixed(2)} bit.` +
+        (pilih.ragu > 0 ? ` Pemain menjawab ragu pada ${persen(pilih.ragu)} pertanyaan ini sebelumnya, dan itu sudah diperhitungkan.` : "") +
+        (cadangan ? ` Pilihan berikutnya adalah "${cadangan.a.tanya}" (${cadangan.ig.toFixed(2)} bit${cadangan.ragu > 0.25 ? `, sering dijawab ragu` : ""}).` : "");
       return pilih.a;
     }
 
@@ -128,9 +197,10 @@
       // Jawaban tegas: Ya/Tidak penuh, atau konsensus voting yang sangat kuat
       const tegas = voting ? Math.abs(nilai) >= ATURAN.ambangTegasVoting : Math.abs(nilai) === 1;
       this.kandidat.forEach((b) => {
-        const v = this.nilaiAtribut(b, atributId) ? 1 : -1;
+        // v = harapan jawaban untuk benda ini (−1..+1), hasil data pakar + pengalaman
+        const v = this.harapan(b, atributId);
         this.skor[b.id] += nilai * v;
-        if (tegas && nilai * v < 0) this.kontra[b.id] += 1;
+        if (tegas && nilai * v <= ATURAN.ambangBertentangan) this.kontra[b.id] += 1;
       });
       this.riwayat.push({
         atributId, jawaban, nilai, aktifSebelum,
@@ -150,21 +220,23 @@
       const urut = this.peringkat();
       if (urut.length === 0) return { jenis: "menyerah", alasan: "Tidak ada kandidat tersisa." };
 
-      const top = urut[0], kedua = urut[1];
-      const selisih = kedua ? top.kecocokan - kedua.kecocokan : 1;
+      // Kandidat diurutkan menurut peluang posterior (Bayes)
+      const post = this.posterior();
+      const urutP = [...urut].sort((x, y) => y.posterior - x.posterior);
+      const top = urutP[0], kedua = urutP[1];
       const habis = n >= this.batas;
       const tanpaPertanyaan = this.atribut.length === n;
 
       let alasan = null;
-      if (aktif.length === 1 && !top.dicoret) alasan = `Hanya tersisa 1 kandidat aktif: ${top.benda.nama}.`;
-      else if (aktif.length === 0) alasan = `Semua kandidat bertentangan dengan minimal ${ATURAN.batasKontradiksi} jawaban tegas, jadi saya memilih skor tertinggi.`;
-      else if (n >= ATURAN.minPertanyaan && top.kecocokan >= ATURAN.ambangKecocokan && selisih >= ATURAN.ambangSelisih)
-        alasan = `Kecocokan ${top.benda.nama} ${persen(top.kecocokan)} (≥ ${persen(ATURAN.ambangKecocokan)}) dan unggul ${Math.round(selisih * 100)} poin dari ${kedua ? kedua.benda.nama : "-"} (≥ ${Math.round(ATURAN.ambangSelisih * 100)} poin).`;
-      else if (habis || tanpaPertanyaan) alasan = `Batas ${this.batas} pertanyaan habis, jadi saya menuduh kandidat dengan kecocokan tertinggi (${persen(top.kecocokan)}).`;
+      if (n >= ATURAN.minPertanyaan && top.posterior >= ATURAN.ambangPosterior)
+        alasan = `Peluang ${top.benda.nama} menurut teorema Bayes ${persen(top.posterior)} (≥ ${persen(ATURAN.ambangPosterior)}), kecocokan ${persen(top.kecocokan)}. Kandidat terkuat berikutnya ${kedua ? kedua.benda.nama + " hanya " + persen(kedua.posterior) : "tidak ada"}.`;
+      else if (aktif.length === 1 && aktif[0].id === top.benda.id) alasan = `Hanya tersisa 1 kandidat aktif: ${top.benda.nama} (peluang ${persen(top.posterior)}).`;
+      else if (aktif.length === 0) alasan = `Semua kandidat bertentangan dengan minimal ${ATURAN.batasKontradiksi} jawaban tegas, jadi saya memilih peluang tertinggi (${persen(top.posterior)}).`;
+      else if (habis || tanpaPertanyaan) alasan = `Batas ${this.batas} pertanyaan habis, jadi saya menuduh kandidat dengan peluang tertinggi (${persen(top.posterior)}).`;
 
       if (alasan) {
         this.jumlahTebakan += 1;
-        this.tebakanTerakhir = { benda: top.benda, kecocokan: top.kecocokan, alasan, keKe: this.jumlahTebakan };
+        this.tebakanTerakhir = { benda: top.benda, kecocokan: top.kecocokan, posterior: top.posterior, alasan, keKe: this.jumlahTebakan };
         return { jenis: "tebak", ...this.tebakanTerakhir };
       }
       const a = this.pilihPertanyaan();
@@ -185,7 +257,7 @@
       return {
         alasanPertanyaan: this.alasanTerakhir,
         kecurigaan: urut.filter((x) => !x.dicoret).slice(0, jumlahTeratas)
-          .map((x) => ({ id: x.benda.id, nama: x.benda.nama, ikon: x.benda.ikon, svg: x.benda.svg, kecocokan: x.kecocokan })),
+          .map((x) => ({ id: x.benda.id, nama: x.benda.nama, ikon: x.benda.ikon, svg: x.benda.svg, kecocokan: x.kecocokan, posterior: x.posterior })),
         jumlahAktif: this.aktif().length,
         jumlahDicoret: this.kandidat.length - this.aktif().length,
         status: Object.fromEntries(this.kandidat.map((b) => [b.id,
@@ -198,14 +270,17 @@
       const b = this.kandidat.find((x) => x.id === bendaId);
       if (!b) return [];
       return this.riwayat.map((r) => {
-        const v = this.nilaiAtribut(b, r.atributId);
-        const kontribusi = r.nilai * (v ? 1 : -1);
+        const p = this.peluang(b, r.atributId);
+        const pakar = this.nilaiPakar(b, r.atributId);
+        const dipelajari = Math.abs(p - (pakar ? ATURAN.priorYakin : 1 - ATURAN.priorYakin)) >= 0.1;
+        const kontribusi = Math.round(r.nilai * (2 * p - 1) * 100) / 100;
         return {
           atribut: this.peta[r.atributId],
           jawaban: r.label,
-          nilaiBenda: v ? "Ya" : "Tidak",
+          nilaiBenda: (p >= 0.5 ? "Ya" : "Tidak") + ` (${persen(p >= 0.5 ? p : 1 - p)})` + (dipelajari ? " · dipelajari" : ""),
+          peluang: p, dipelajari,
           kontribusi,
-          status: kontribusi > 0 ? "cocok" : kontribusi < 0 ? "bertentangan" : "netral",
+          status: kontribusi > 0.05 ? "cocok" : kontribusi < -0.05 ? "bertentangan" : "netral",
           aktifSebelum: r.aktifSebelum, aktifSesudah: r.aktifSesudah
         };
       });
@@ -294,6 +369,44 @@
       this.simpan();
       return e;
     }
+
+    /* ---------- PENGALAMAN OTOMATIS (dipelajari dari setiap ronde) ---------- */
+    static KUNCI_PENGALAMAN = "detektifAI_pengalaman_v1";
+    muatPengalaman() {
+      try { return JSON.parse(localStorage.getItem(ModulBelajar.KUNCI_PENGALAMAN)) || { benda: {}, ragu: {}, ronde: 0 }; }
+      catch (e) { return { benda: {}, ragu: {}, ronde: 0 }; }
+    }
+    get pengalaman() { if (!this._p) this._p = this.muatPengalaman(); return this._p; }
+    setPengalaman(p) { this._p = { benda: p.benda || {}, ragu: p.ragu || {}, ronde: p.ronde || 0 }; this.simpanPengalaman(); }
+    simpanPengalaman() { try { localStorage.setItem(ModulBelajar.KUNCI_PENGALAMAN, JSON.stringify(this.pengalaman)); } catch (e) { /* abaikan */ } }
+
+    /**
+     * Catat satu ronde yang barang buktinya diketahui. Setiap jawaban menjadi
+     * bukti untuk pasangan (benda, atribut): nilai positif menambah "ya",
+     * nilai negatif menambah "tidak", sebanding dengan keyakinan jawaban.
+     * Mengembalikan perubahan (delta) agar bisa dijumlahkan di database bersama.
+     */
+    catatRonde(bendaId, riwayat) {
+      const P = this.pengalaman, delta = { benda: {}, ragu: {} };
+      P.benda[bendaId] = P.benda[bendaId] || {};
+      riwayat.forEach((r) => {
+        const v = r.nilai;
+        const ya = Math.max(0, v), tidak = Math.max(0, -v);
+        const e0 = P.benda[bendaId][r.atributId] || {};   // dari Firebase bisa berupa objek {0:..,1:..}
+        const e = [+(((e0[0] || 0) + ya).toFixed(3)), +(((e0[1] || 0) + tidak).toFixed(3))];
+        P.benda[bendaId][r.atributId] = e;
+        if (ya || tidak) delta.benda[`${bendaId}/${r.atributId}`] = [ya, tidak];
+        const g0 = P.ragu[r.atributId] || {};
+        const ragu = 1 - Math.abs(v);
+        const g = [+(((g0[0] || 0) + ragu).toFixed(3)), (g0[1] || 0) + 1];
+        P.ragu[r.atributId] = g;
+        delta.ragu[r.atributId] = [ragu, 1];
+      });
+      P.ronde = (P.ronde || 0) + 1;
+      this.simpanPengalaman();
+      return delta;
+    }
+    lupakanPengalaman() { this._p = { benda: {}, ragu: {}, ronde: 0 }; this.simpanPengalaman(); }
 
     setujui(jenis, indeks) { this.data[jenis][indeks].status = "aktif"; this.simpan(); }
     tolak(jenis, indeks) { this.data[jenis][indeks].status = "ditolak"; this.simpan(); }
