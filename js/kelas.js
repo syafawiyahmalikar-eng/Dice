@@ -273,7 +273,15 @@
   $("#btnKunciSuara").addEventListener("click", () => kunciSuara());
 
   async function selesai(menang, alasan) {
-    setTimeout(() => (menang ? S_().menang() : S_().kalah()), 200);
+    setTimeout(() => (menang ? S_().menang() : S_().kalah()), menang ? 1700 : 300);
+    if (window.EfekHasil) {
+      const bAsli = K.pool.find((x) => x.id === K.rahasia.id) || K.rahasia;
+      window.EfekHasil.tampilkan({
+        menang, benda: bAsli,
+        ringkas: menang ? `Berkat kesaksian ${Object.keys((K.ruang && K.ruang.peserta) || {}).length} saksi, DICE menebak dalam <b>${K.ai.riwayat.length}</b> pertanyaan.`
+                        : `DICE belum berhasil kali ini, tapi ia sudah belajar dari jawaban kalian.`
+      });
+    }
     tampil("selesai");
     const cap = $("#kStempel");
     cap.textContent = menang ? "KASUS TERPECAHKAN" : "KASUS BELUM TERPECAHKAN";

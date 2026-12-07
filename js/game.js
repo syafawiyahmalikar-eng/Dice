@@ -411,7 +411,15 @@
     // AI belajar dari ronde ini: mesin permainan tahu barang bukti yang sebenarnya
     if (!S.rahasia.baru) rekamPengalaman(S.rahasia.id, ai.riwayat);
 
-    setTimeout(() => (menang ? S_().menang() : S_().kalah()), 250);
+    setTimeout(() => (menang ? S_().menang() : S_().kalah()), menang ? 1700 : 300);
+    if (window.EfekHasil) {
+      const bAsli = S.rahasia.baru ? { nama: S.rahasia.nama, ikon: "❓" } : (S.pool.find((x) => x.id === S.rahasia.id) || S.rahasia);
+      window.EfekHasil.tampilkan({
+        menang, benda: bAsli,
+        ringkas: menang ? `Terpecahkan dalam <b>${ai.riwayat.length}</b> pertanyaan dan <b>${ai.jumlahTebakan}</b> tebakan.`
+                        : (S.rahasia.baru ? "Benda ini belum ada di arsip DICE. Ajari DICE supaya lain kali bisa menebaknya." : `DICE sudah bertanya ${ai.riwayat.length} kali. Bantu ia belajar dari kasus ini.`)
+      });
+    }
     const cap = $("#stempelHasil");
     cap.textContent = menang ? "KASUS TERPECAHKAN" : "KASUS BELUM TERPECAHKAN";
     cap.classList.toggle("kalah", !menang);

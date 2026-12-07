@@ -117,3 +117,10 @@ Saat web dibuka, muncul layar **WELCOME TO DICE** beranimasi (sekali per sesi br
 ## Transisi
 
 Setiap pindah layar, tirai bergaya berkas detektif menyapu layar dengan logo DICE dan nama tujuan (mis. "RUANG INTEROGASI"), disertai suara "wuss". Tombol berbunyi klik lembut, dan tombol di layar sambutan memunculkan efek lensa kamera menutup dengan suara "masuk markas". Animasi otomatis dimatikan untuk perangkat yang mengaktifkan pengaturan *kurangi gerakan*.
+
+## Animasi hasil kasus
+
+- **Terpecahkan:** lampu sorot menyala, kartu barang bukti berputar masuk, borgol jatuh, judul **KASUS TERPECAHKAN**, stempel hijau **CASE CLOSED**, layar bergetar, dan konfeti dari kedua sisi.
+- **Belum terpecahkan:** layar meredup dengan hujan, kilat alarm merah, judul *glitch*, berkas bertanda tanya robek untuk mengungkap **barang bukti sebenarnya**, dan stempel biru **COLD CASE**.
+
+Animasi tampil di mode biasa dan layar proyektor Mode Kelas; klik atau tekan Enter untuk lanjut ke laporan (otomatis tertutup setelah ±5 detik).
