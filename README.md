@@ -1,13 +1,13 @@
 # DICE: Detective Investigation & Clue Exploration
 
-Game tebak barang bukti ala Akinator: pemain menjadi saksi, dan Detektif AI menebak barang bukti lewat pertanyaan ya/tidak, bernalar dengan teorema Bayes, dan makin pintar dari setiap permainan.
+Game tebak barang bukti ala Akinator: pemain menjadi saksi, dan detektif DICE menebak barang bukti lewat pertanyaan ya/tidak, bernalar dengan teorema Bayes, dan makin pintar dari setiap permainan.
 
 Tugas Besar Aplikasi Kecerdasan Buatan, Jalur B3 (permainan tebak-tebakan seperti Akinator).
 
 ## Struktur file
 
 ```
-detektif-ai/
+dice/
 ├── index.html              → tampilan (semua layar, termasuk layar proyektor Mode Kelas)
 ├── ikut.html               → halaman HP mahasiswa untuk Mode Kelas
 ├── css/style.css           → gaya visual
@@ -28,7 +28,7 @@ detektif-ai/
 ## Mode Kelas
 
 1. Moderator membuka game di laptop yang tersambung ke proyektor, lalu klik **Mode Kelas** → pilih kasus, kesulitan, dan barang bukti (atau acak) → **Buat Ruang**.
-2. Mahasiswa membuka `.../detektif-ai/ikut.html` (atau scan QR), memasukkan kode ruang dan nama. Tanpa login.
+2. Mahasiswa membuka `https://syafawiyahmalikar-eng.github.io/dice/ikut.html` (atau scan QR), memasukkan kode ruang dan nama. Tanpa login.
 3. Barang bukti rahasia hanya tampil di HP mahasiswa. Modul AI di laptop moderator tidak pernah membacanya.
 4. Setiap pertanyaan AI dijawab lewat voting. Rata-rata suara (Ya +1 … Tidak −1) menjadi **certainty factor kelas** yang dikirim ke AI. Voting dianggap tegas bila |CF| ≥ 0,8.
 5. Mahasiswa mendapat poin **Saksi Terpercaya** untuk setiap suara yang searah dengan fakta barang bukti.
@@ -44,6 +44,11 @@ Uji coba tanpa internet di satu komputer: buka `index.html?db=lokal` dan `ikut.h
 - **Test mode Firebase berakhir 30 hari setelah dibuat.** Sebelum itu, salin isi `database.rules.json` ke Firebase Console → Realtime Database → tab Rules → Publish.
 
 Mesin permainan hanya memanggil fungsi publik Modul AI. Pilihan rahasia pemain tidak pernah dikirim ke Modul AI.
+
+## Alamat
+
+- Game: https://syafawiyahmalikar-eng.github.io/dice/
+- Halaman HP mahasiswa (Mode Kelas): https://syafawiyahmalikar-eng.github.io/dice/ikut.html
 
 ## Menjalankan
 

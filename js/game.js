@@ -389,8 +389,8 @@
     cap.classList.toggle("kalah", !menang);
     cap.style.animation = "none"; void cap.offsetWidth; cap.style.animation = "";
     $("#hasilRingkas").innerHTML = menang
-      ? `Detektif AI menemukan <b class="ikon-sebaris">${ikonB(S.rahasia, "kecil")} ${esc(S.rahasia.nama)}</b> dalam <b>${ai.riwayat.length}</b> pertanyaan dan <b>${ai.jumlahTebakan}</b> tebakan.`
-      : `Detektif AI gagal menemukan <b class="ikon-sebaris">${ikonB(S.rahasia, "kecil")} ${esc(S.rahasia.nama)}</b> setelah ${ai.riwayat.length} pertanyaan dan ${ai.jumlahTebakan} tebakan. ${alasanMenyerah ? esc(alasanMenyerah) : ""}`;
+      ? `DICE menemukan <b class="ikon-sebaris">${ikonB(S.rahasia, "kecil")} ${esc(S.rahasia.nama)}</b> dalam <b>${ai.riwayat.length}</b> pertanyaan dan <b>${ai.jumlahTebakan}</b> tebakan.`
+      : `DICE gagal menemukan <b class="ikon-sebaris">${ikonB(S.rahasia, "kecil")} ${esc(S.rahasia.nama)}</b> setelah ${ai.riwayat.length} pertanyaan dan ${ai.jumlahTebakan} tebakan. ${alasanMenyerah ? esc(alasanMenyerah) : ""}`;
 
     // Rantai deduksi: untuk barang bukti asli jika ada di basis pengetahuan, jika tidak untuk tebakan terakhir
     const sasaran = !S.rahasia.baru ? S.pool.find((b) => b.id === S.rahasia.id) : tebakAkhir;

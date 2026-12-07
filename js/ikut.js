@@ -1,5 +1,5 @@
 /* =====================================================================
- * HALAMAN MAHASISWA (HP) — Mode Kelas Detektif AI
+ * HALAMAN MAHASISWA (HP) — Mode Kelas DICE
  * ---------------------------------------------------------------------
  * Mahasiswa hanya: bergabung ke ruang, melihat barang bukti rahasia,
  * dan mengirim suara. Tidak ada logika AI di halaman ini.

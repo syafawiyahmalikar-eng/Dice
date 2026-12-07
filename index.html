@@ -56,7 +56,7 @@
         <p class="cap-stempel">RAHASIA · DEPARTEMEN INVESTIGASI</p>
         <h1 class="judul-besar">DICE</h1>
         <h2 class="subjudul">Detective Investigation &amp; Clue Exploration</h2>
-        <p class="lead">Enam kasus, 180 barang bukti, satu detektif AI. Kamu adalah satu-satunya saksi. Pilih satu barang bukti secara rahasia, lalu biarkan detektif AI menginterogasimu dengan pertanyaan <b>ya/tidak</b> sampai ia bisa menyebut benda itu, sambil menunjukkan alasan di balik setiap langkahnya.</p>
+        <p class="lead">Enam kasus, 180 barang bukti, satu detektif cerdas bernama DICE. Kamu adalah satu-satunya saksi. Pilih satu barang bukti secara rahasia, lalu biarkan DICE menginterogasimu dengan pertanyaan <b>ya/tidak</b> sampai ia bisa menyebut benda itu, sambil menunjukkan alasan di balik setiap langkahnya.</p>
         <div class="tombol-grup">
           <button class="btn btn-utama" data-ke="pilih" data-arsip="0">▶ Mulai Investigasi</button>
           <button class="btn btn-garis" data-ke="pilih" data-arsip="1">🗃️ Mode Arsip <small>(semua kasus)</small></button>
@@ -106,7 +106,7 @@
       <div class="instruksi-kotak">
         <b>Langkah 1:</b> Pilih <u>satu</u> benda sebagai barang bukti yang kamu lihat.<br>
         <b>Langkah 2:</b> Ingat baik-baik, lalu mulai interogasi.<br>
-        <span class="redup">Detektif AI tidak bisa melihat pilihanmu.</span>
+        <span class="redup">DICE tidak bisa melihat pilihanmu.</span>
       </div>
     </div>
     <div id="gridBerkas" class="grid-benda"></div>
@@ -117,7 +117,7 @@
         <select id="pilihKasusBaru"></select>
         <button class="btn btn-garis" id="btnPakaiBaru">Pakai benda ini</button>
       </div>
-      <p class="redup kecil">AI pasti akan kesulitan. Jika kalah, kamu bisa mengajarinya benda baru ini.</p>
+      <p class="redup kecil">DICE pasti akan kesulitan. Jika kalah, kamu bisa mengajarinya benda baru ini.</p>
     </details>
     <div class="aksi-bawah">
       <span><button class="btn btn-teks" data-ke="pilih">← Ganti kasus</button>
@@ -223,7 +223,7 @@
         <p class="kesimpulan" id="kesimpulanRantai"></p>
       </div>
       <div class="panel" id="panelBelajar" hidden>
-        <h3>🎓 Ajari Detektif AI</h3>
+        <h3>🎓 Ajari DICE</h3>
         <div id="isiBelajar"></div>
       </div>
     </div>
@@ -298,10 +298,10 @@
     <h2 class="judul-layar">Cara Bermain</h2>
     <div class="cara-grid">
       <div class="panel langkah"><span class="nomor">1</span><h3>Pilih kasus</h3><p>Ada 6 kasus berisi 30 benda masing-masing, atau Mode Arsip dengan 180 benda sekaligus. Setiap kasus dibuka dengan cerita singkat. Pilih juga tingkat kesulitan, yaitu batas jumlah pertanyaan AI.</p></div>
-      <div class="panel langkah"><span class="nomor">2</span><h3>Pilih barang bukti rahasia</h3><p>Klik satu kartu benda. Detektif AI tidak bisa melihat pilihanmu.</p></div>
+      <div class="panel langkah"><span class="nomor">2</span><h3>Pilih barang bukti rahasia</h3><p>Klik satu kartu benda. DICE tidak bisa melihat pilihanmu.</p></div>
       <div class="panel langkah"><span class="nomor">3</span><h3>Jawab interogasi</h3><p>Jawab jujur dengan 5 pilihan. Kalau ragu, pilih <b>Mungkin</b> atau <b>Tidak Tahu</b>. AI tidak akan langsung mencoret benda hanya karena satu jawaban. Tombol keyboard 1–5 juga bisa dipakai.</p></div>
-      <div class="panel langkah"><span class="nomor">4</span><h3>Perhatikan Buku Catatan</h3><p>Di sana AI menjelaskan <b>mengapa</b> ia mengajukan pertanyaan itu dan siapa yang paling ia curigai. Di akhir permainan, rantai deduksi menunjukkan <b>bagaimana</b> ia sampai pada kesimpulan.</p></div>
-      <div class="panel langkah"><span class="nomor">5</span><h3>Ajari AI saat ia kalah</h3><p>Kalau AI salah, kamu bisa mengoreksi data benda atau mengajarkan benda baru. Data baru aktif setelah diajarkan di 3 sesi berbeda atau disetujui admin.</p></div>
+      <div class="panel langkah"><span class="nomor">4</span><h3>Perhatikan Buku Catatan</h3><p>Di sana DICE menjelaskan <b>mengapa</b> ia mengajukan pertanyaan itu dan siapa yang paling ia curigai. Di akhir permainan, rantai deduksi menunjukkan <b>bagaimana</b> ia sampai pada kesimpulan.</p></div>
+      <div class="panel langkah"><span class="nomor">5</span><h3>Ajari DICE saat ia kalah</h3><p>Kalau DICE salah, kamu bisa mengoreksi data benda atau mengajarkan benda baru. Data baru aktif setelah diajarkan di 3 sesi berbeda atau disetujui admin.</p></div>
     </div>
     <div class="panel aturan">
       <h3>Aturan AI (ringkas)</h3>
@@ -379,7 +379,7 @@
           <li>Klik <b>Buat Ruang</b>. Kode ruang dan QR akan tampil besar di layar.</li>
           <li>Mahasiswa membuka tautan atau QR, lalu mengetik kode dan nama.</li>
           <li>Moderator klik <b>Mulai Interogasi</b>.</li>
-          <li>Setiap pertanyaan AI dijawab lewat voting di HP. Jawaban dikunci otomatis saat semua sudah memilih, atau klik <b>Kunci Jawaban</b>.</li>
+          <li>Setiap pertanyaan DICE dijawab lewat voting di HP. Jawaban dikunci otomatis saat semua sudah memilih, atau klik <b>Kunci Jawaban</b>.</li>
           <li>Mahasiswa mendapat poin <b>Saksi Terpercaya</b> jika jawabannya sesuai fakta barang bukti.</li>
         </ol>
       </div>
