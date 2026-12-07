@@ -1,5 +1,5 @@
 /* =====================================================================
- * BASIS PENGETAHUAN — Detektif AI: Lacak Barang Bukti
+ * BASIS PENGETAHUAN — DICE (Detective Investigation & Clue Exploration)
  * ---------------------------------------------------------------------
  * File ini HANYA berisi data (proposisi Atribut(benda) = benar/salah).
  * Tidak ada logika permainan atau logika AI di sini.

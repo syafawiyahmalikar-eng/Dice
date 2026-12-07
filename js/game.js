@@ -1,5 +1,5 @@
 /* =====================================================================
- * MESIN PERMAINAN — Detektif AI: Lacak Barang Bukti
+ * MESIN PERMAINAN — DICE (Detective Investigation & Clue Exploration)
  * ---------------------------------------------------------------------
  * Mengurus tampilan, alur ronde, skor, statistik, dan penyimpanan.
  * Mesin ini hanya berkomunikasi dengan Modul AI lewat fungsinya:

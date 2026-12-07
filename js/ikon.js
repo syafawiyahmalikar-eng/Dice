@@ -1,5 +1,5 @@
 /* =====================================================================
- * IKON BENDA — Detektif AI
+ * IKON BENDA — DICE
  * ---------------------------------------------------------------------
  * Sumber (berlisensi terbuka, ditanam langsung agar game tidak butuh
  * internet untuk ikon):

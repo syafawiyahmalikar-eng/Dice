@@ -454,3 +454,9 @@ svg.ikon { width: 100%; height: 100%; display: block; fill: currentColor; }
   .cerita-kaki { flex-wrap: wrap; }
   .grid-benda { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); }
 }
+
+/* Merek DICE */
+.logo-teks { letter-spacing: .22em; font-size: 1.25rem; }
+.logo-teks small { letter-spacing: .08em; font-size: .62rem; }
+.judul-besar { letter-spacing: .12em; }
+.subjudul { letter-spacing: .14em; font-size: .9rem; line-height: 1.5; }

@@ -1,5 +1,5 @@
 /* =====================================================================
- * CERITA INTRO KASUS — Detektif AI
+ * CERITA INTRO KASUS — DICE
  * ---------------------------------------------------------------------
  * Data narasi saja (tanpa logika). Setiap kasus punya beberapa adegan:
  *   { judul, teks, ikon: [kunci ikon untuk ilustrasi] }

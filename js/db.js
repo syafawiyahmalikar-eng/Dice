@@ -1,5 +1,5 @@
 /* =====================================================================
- * LAPISAN PENYIMPANAN (DATABASE) — Detektif AI
+ * LAPISAN PENYIMPANAN (DATABASE) — DICE
  * ---------------------------------------------------------------------
  * Semua akses database lewat objek window.DB, sehingga Mesin Permainan
  * dan Mode Kelas tidak bergantung langsung pada Firebase.

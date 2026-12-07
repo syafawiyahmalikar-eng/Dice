@@ -1,5 +1,5 @@
 /* =====================================================================
- * MODUL AI — Detektif AI: Lacak Barang Bukti
+ * MODUL AI — DICE (Detective Investigation & Clue Exploration)
  * ---------------------------------------------------------------------
  * Berisi seluruh "kecerdasan" permainan:
  *   1. Pemilih Pertanyaan  (heuristik information gain / pembagian seimbang)

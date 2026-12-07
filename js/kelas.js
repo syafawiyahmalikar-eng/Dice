@@ -1,5 +1,5 @@
 /* =====================================================================
- * MODE KELAS (MODERATOR) — Detektif AI
+ * MODE KELAS (MODERATOR) — DICE
  * ---------------------------------------------------------------------
  * Layar proyektor moderator. Modul AI berjalan DI SINI (browser
  * moderator). Mahasiswa hanya mengirim suara lewat database.

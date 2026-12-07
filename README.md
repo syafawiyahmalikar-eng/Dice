@@ -1,4 +1,6 @@
-# Detektif AI: Lacak Barang Bukti
+# DICE: Detective Investigation & Clue Exploration
+
+Game tebak barang bukti ala Akinator: pemain menjadi saksi, dan Detektif AI menebak barang bukti lewat pertanyaan ya/tidak, bernalar dengan teorema Bayes, dan makin pintar dari setiap permainan.
 
 Tugas Besar Aplikasi Kecerdasan Buatan, Jalur B3 (permainan tebak-tebakan seperti Akinator).
 
