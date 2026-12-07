@@ -19,6 +19,7 @@ dice/
     ├── ai.js               → MODUL AI: pemilih pertanyaan, pembaru skor (certainty factor),
     │                         pengambil keputusan, pencatat penjelasan, modul belajar
     ├── firebase-config.js  → konfigurasi database
+    ├── masukan.js          → formulir masukan pemain setelah permainan
     ├── db.js               → LAPISAN PENYIMPANAN: akses database (Firebase / uji lokal / offline)
     ├── game.js             → MESIN PERMAINAN: alur layar, skor, statistik, simulasi, admin
     ├── kelas.js            → MODE KELAS (moderator): ruang, voting → certainty factor, papan skor
@@ -96,3 +97,7 @@ Setiap kasus dibuka dengan cerita 4 adegan (bisa dilewati). Di Mode Kelas, moder
 - **Pertanyaan yang sering dijawab ragu** nilainya dikurangi saat AI memilih pertanyaan.
 - Menu **Statistik → Uji kemampuan belajar AI** menunjukkan akurasi sebelum dan sesudah belajar. Menu **Admin** menampilkan apa yang sudah dipelajari AI dan tombol untuk melupakannya.
 - Semua parameter ada di objek `ATURAN` di bagian atas `js/ai.js`.
+
+## Masukan pemain
+
+Setelah permainan selesai (main sendiri maupun di HP mahasiswa pada Mode Kelas), pemain bisa memberi bintang 1–5 untuk keseruan, kemudahan memahami penjelasan DICE, dan seberapa pintar DICE terasa, memilih label cepat, serta menulis komentar. Data tersimpan di Firebase (`masukan/`); bila offline, disimpan di perangkat dan dikirim otomatis saat database tersambung. Ringkasan, daftar komentar, dan unduhan CSV ada di menu **Admin → Masukan pemain**, cocok sebagai data kuesioner uji pengguna.

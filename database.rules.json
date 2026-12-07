@@ -15,6 +15,14 @@
     "pembelajaran": {
       ".read": true,
       ".write": true
+    },
+    "pengalaman": {
+      ".read": true,
+      ".write": true
+    },
+    "masukan": {
+      ".read": true,
+      ".write": true
     }
   }
 }

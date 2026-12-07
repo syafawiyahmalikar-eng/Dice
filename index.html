@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=202612072326">
+<link rel="stylesheet" href="css/style.css?v=202612072340">
 </head>
 <body>
 
@@ -227,6 +227,7 @@
         <div id="isiBelajar"></div>
       </div>
     </div>
+    <div class="panel panel-masukan" id="panelMasukan"></div>
     <div class="aksi-bawah">
       <button class="btn btn-teks" data-ke="menu">← Menu</button>
       <button class="btn btn-garis" data-ke="pilih">Ganti kasus</button>
@@ -339,6 +340,14 @@
       <div class="panel">
         <h3>Usulan koreksi atribut</h3>
         <div id="adminKoreksi"></div>
+      </div>
+      <div class="panel">
+        <h3>💬 Masukan pemain</h3>
+        <div id="adminMasukan"><p class="redup">Memuat…</p></div>
+        <div class="tombol-grup">
+          <button class="btn btn-garis" id="btnUnduhMasukan">⬇ Unduh masukan (CSV)</button>
+          <button class="btn btn-teks bahaya" id="btnHapusMasukan">Hapus semua masukan</button>
+        </div>
       </div>
       <div class="panel">
         <h3>🧠 Apa yang dipelajari AI dari permainan</h3>
@@ -496,13 +505,14 @@
 <!-- Urutan muat: SDK DATABASE → BASIS PENGETAHUAN → MODUL AI → PENYIMPANAN → MESIN PERMAINAN → MODE KELAS -->
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="js/firebase-config.js?v=202612072326"></script>
-<script src="js/kb.js?v=202612072326"></script>
-<script src="js/ikon.js?v=202612072326"></script>
-<script src="js/cerita.js?v=202612072326"></script>
-<script src="js/ai.js?v=202612072326"></script>
-<script src="js/db.js?v=202612072326"></script>
-<script src="js/game.js?v=202612072326"></script>
-<script src="js/kelas.js?v=202612072326"></script>
+<script src="js/firebase-config.js?v=202612072340"></script>
+<script src="js/kb.js?v=202612072340"></script>
+<script src="js/ikon.js?v=202612072340"></script>
+<script src="js/cerita.js?v=202612072340"></script>
+<script src="js/ai.js?v=202612072340"></script>
+<script src="js/db.js?v=202612072340"></script>
+<script src="js/masukan.js?v=202612072340"></script>
+<script src="js/game.js?v=202612072340"></script>
+<script src="js/kelas.js?v=202612072340"></script>
 </body>
 </html>

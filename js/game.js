@@ -397,6 +397,10 @@
     renderRantai(sasaran, menang);
 
     if (!menang) renderBelajar(tebakAkhir); else $("#panelBelajar").hidden = true;
+    if (window.Masukan) window.Masukan.pasang($("#panelMasukan"), {
+      sumber: "tunggal", kasus: S.arsip ? "arsip" : S.kasusId, kesulitan: S.kesulitan, berhasil: menang,
+      barangBukti: S.rahasia.nama, jumlahPertanyaan: ai.riwayat.length, jumlahTebakan: ai.jumlahTebakan
+    });
     $(".hasil-grid").classList.toggle("satu", menang);
     ke("hasil");
   }
@@ -703,6 +707,7 @@
           ${e.status !== "ditolak" ? `<button class="btn btn-teks bahaya" data-tolak="bendaBaru" data-i="${i}">Tolak</button>` : ""}</div>
       </div>`).join("") : `<p class="redup">Belum ada.</p>`;
     renderPengalamanAdmin();
+    renderMasukanAdmin();
     $("#adminKoreksi").innerHTML = d.koreksi.length ? d.koreksi.map((k, i) => `
       <div class="item-admin">
         <div><b>${esc(k.namaBenda)}</b>: ${esc(KB.atribut.find((a) => a.id === k.atributId).tanya)} → <b>${k.nilaiBaru ? "Ya" : "Tidak"}</b> <span class="redup">· ${k.sesi.length} sesi</span></div>
@@ -725,6 +730,41 @@
     const kb = { ...KB, kasus: KB.kasus.map((k) => ({ ...k, benda: belajar.terapkan(k.benda, [k.id]) })) };
     unduh("basis_pengetahuan_detektif_ai.json", JSON.stringify(kb, null, 2), "application/json");
   });
+  let masukanTerakhir = [];
+  async function renderMasukanAdmin() {
+    if (!window.Masukan) return;
+    const daftar = (await window.Masukan.ambilSemua()).sort((a, b) => String(b.waktu).localeCompare(String(a.waktu)));
+    masukanTerakhir = daftar;
+    const w = $("#adminMasukan");
+    if (!daftar.length) { w.innerHTML = `<p class="redup">Belum ada masukan.</p>`; return; }
+    const rata = (k) => { const xs = daftar.map((d) => d[k]).filter((x) => typeof x === "number" && x > 0); return xs.length ? (xs.reduce((a, b) => a + b, 0) / xs.length) : null; };
+    const hitung = {}; daftar.forEach((d) => (d.label || []).forEach((l) => { hitung[l] = (hitung[l] || 0) + 1; }));
+    const namaLabel = Object.fromEntries(window.Masukan.LABEL.map((l) => [l.id, l.teks]));
+    const bin = (x) => x == null ? "-" : `${x.toFixed(1)} / 5`;
+    w.innerHTML = `
+      <div class="ringkas-masukan">
+        <div><b>${daftar.length}</b><span>masukan</span></div>
+        <div><b>${bin(rata("nilai"))}</b><span>keseruan</span></div>
+        <div><b>${bin(rata("mudahDipahami"))}</b><span>penjelasan mudah dipahami</span></div>
+        <div><b>${bin(rata("terasaPintar"))}</b><span>DICE terasa pintar</span></div>
+      </div>
+      ${Object.keys(hitung).length ? `<p class="kecil">${Object.entries(hitung).sort((a, b) => b[1] - a[1]).map(([k, n]) => `<span class="chip gelap">${esc(namaLabel[k] || k)} · ${n}</span>`).join(" ")}</p>` : ""}
+      <table class="tabel tabel-kecil"><thead><tr><th>Waktu</th><th>Nama</th><th>Sumber</th><th>★</th><th>Komentar</th></tr></thead><tbody>
+      ${daftar.slice(0, 25).map((d) => `<tr><td>${esc(new Date(d.waktu).toLocaleString("id-ID", { dateStyle: "short", timeStyle: "short" }))}</td>
+        <td>${esc(d.nama || "-")}</td><td>${esc(d.sumber === "kelas" ? "Mode Kelas" + (d.ruang ? " " + d.ruang : "") : "Main sendiri")}${d.berhasil === true ? " ✔" : d.berhasil === false ? " ✘" : ""}</td>
+        <td class="num">${d.nilai || "-"}</td><td>${esc(d.komentar || "")}</td></tr>`).join("")}
+      </tbody></table>${daftar.length > 25 ? `<p class="redup kecil">Menampilkan 25 terbaru. Unduh CSV untuk semuanya.</p>` : ""}`;
+  }
+  $("#btnUnduhMasukan").addEventListener("click", () => {
+    if (!masukanTerakhir.length) { toast("Belum ada masukan."); return; }
+    const kolom = ["waktu", "nama", "sumber", "ruang", "kasus", "kesulitan", "berhasil", "barangBukti", "jumlahPertanyaan", "nilai", "mudahDipahami", "terasaPintar", "label", "komentar"];
+    unduh("masukan_dice.csv", "\uFEFF" + keCSV([kolom, ...masukanTerakhir.map((d) => kolom.map((k) => Array.isArray(d[k]) ? d[k].join("; ") : d[k]))]));
+  });
+  $("#btnHapusMasukan").addEventListener("click", async () => {
+    if (!confirmSederhana("btnHapusMasukan")) return;
+    await window.Masukan.hapusSemua(); renderMasukanAdmin(); toast("Semua masukan dihapus.");
+  });
+
   function renderPengalamanAdmin() {
     const P = belajar.pengalaman;
     const semua = KB.kasus.flatMap((k) => k.benda);

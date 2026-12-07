@@ -89,6 +89,7 @@
     $("#hpPeringkat").textContent = saya >= 0 ? `${saya + 1}/${ps.length}` : "-";
 
     const j = $("#hpJawab");
+    if (r.status !== "selesai" && S.masukanRonde !== undefined && S.masukanRonde !== r.ronde) $("#hpMasukan").innerHTML = "";
     if (r.status === "lobi") {
       j.hidden = true;
       setStatus(`Ronde ${r.ronde || 1} · ${r.kasusNama || ""}`, "Lihat barang bukti rahasiamu, lalu tunggu moderator memulai interogasi.");
@@ -106,6 +107,13 @@
       setStatus(`Detektif menuduh (tebakan ke-${t.keKe})`, `${t.nama}${v}`);
     } else if (r.status === "selesai" && r.hasil) {
       j.hidden = true;
+      if (window.Masukan && S.masukanRonde !== r.ronde) {
+        S.masukanRonde = r.ronde;
+        window.Masukan.pasang($("#hpMasukan"), {
+          sumber: "kelas", ruang: S.kode, kasus: r.kasusId, kesulitan: r.kesulitan, berhasil: !!r.hasil.menang,
+          barangBukti: r.hasil.barangBukti, jumlahPertanyaan: r.hasil.jumlahPertanyaan
+        });
+      }
       const h = r.hasil;
       setStatus(h.menang ? "KASUS TERPECAHKAN" : "KASUS BELUM TERPECAHKAN",
         `${h.menang ? "DICE menemukan" : "DICE gagal menemukan"} ${h.barangBukti} (${h.jumlahPertanyaan} pertanyaan). Poinmu: ${saya >= 0 ? ps[saya].poin : 0}.`);
