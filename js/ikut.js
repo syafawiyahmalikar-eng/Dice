@@ -79,7 +79,8 @@
       if (r.ronde > 1) toast("Ronde baru! Cek barang bukti rahasia yang baru.");
     }
     const rh = r.rahasia || {};
-    $("#hpRahasiaIkon").textContent = rh.ikon || "❓"; $("#hpRahasiaNama").textContent = rh.nama || "-";
+    $("#hpRahasiaIkon").innerHTML = window.ikonSVG ? window.ikonSVG(rh.svg, rh.ikon) : (rh.ikon || "❓");
+    $("#hpRahasiaNama").textContent = rh.nama || "-";
 
     // Poin & peringkat
     const ps = Object.entries(r.peserta || {}).map(([pid, p]) => ({ pid, poin: p.poin || 0 })).sort((a, b) => b.poin - a.poin);
@@ -102,7 +103,7 @@
       j.hidden = true;
       const t = r.tuduhan;
       const v = t.vonis === "benar" ? " ✔ BENAR!" : t.vonis === "salah" ? " ✘ SALAH" : "";
-      setStatus(`Detektif menuduh (tebakan ke-${t.keKe})`, `${t.ikon} ${t.nama}${v}`);
+      setStatus(`Detektif menuduh (tebakan ke-${t.keKe})`, `${t.nama}${v}`);
     } else if (r.status === "selesai" && r.hasil) {
       j.hidden = true;
       const h = r.hasil;

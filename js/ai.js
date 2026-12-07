@@ -185,7 +185,7 @@
       return {
         alasanPertanyaan: this.alasanTerakhir,
         kecurigaan: urut.filter((x) => !x.dicoret).slice(0, jumlahTeratas)
-          .map((x) => ({ id: x.benda.id, nama: x.benda.nama, ikon: x.benda.ikon, kecocokan: x.kecocokan })),
+          .map((x) => ({ id: x.benda.id, nama: x.benda.nama, ikon: x.benda.ikon, svg: x.benda.svg, kecocokan: x.kecocokan })),
         jumlahAktif: this.aktif().length,
         jumlahDicoret: this.kandidat.length - this.aktif().length,
         status: Object.fromEntries(this.kandidat.map((b) => [b.id,

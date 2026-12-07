@@ -27,6 +27,28 @@
 
 <main id="aplikasi">
 
+  <!-- ============ 0. CERITA INTRO KASUS ============ -->
+  <section class="layar" id="layar-cerita">
+    <div class="cerita-wrap">
+      <div class="cerita-kepala">
+        <span class="cap-stempel" id="ceritaNomor">BERKAS #000</span>
+        <span class="cerita-kasus" id="ceritaKasus">-</span>
+      </div>
+      <div class="cerita-panggung" id="ceritaPanggung" title="Klik untuk lanjut">
+        <div class="cerita-ilustrasi" id="ceritaIlustrasi"></div>
+        <div class="cerita-naskah">
+          <h2 class="cerita-judul" id="ceritaJudul">-</h2>
+          <p class="cerita-teks" id="ceritaTeks"></p>
+        </div>
+      </div>
+      <div class="cerita-kaki">
+        <button class="btn btn-teks" id="btnCeritaLewati">Lewati cerita</button>
+        <div class="cerita-titik" id="ceritaTitik"></div>
+        <button class="btn btn-utama" id="btnCeritaLanjut">Lanjut →</button>
+      </div>
+    </div>
+  </section>
+
   <!-- ============ 1. MENU UTAMA ============ -->
   <section class="layar aktif" id="layar-menu">
     <div class="menu-wrap">
@@ -34,7 +56,7 @@
         <p class="cap-stempel">RAHASIA · DEPARTEMEN INVESTIGASI</p>
         <h1 class="judul-besar">Detektif&nbsp;AI</h1>
         <h2 class="subjudul">Lacak Barang Bukti</h2>
-        <p class="lead">Kamu adalah satu-satunya saksi. Pilih satu barang bukti secara rahasia, lalu biarkan detektif AI menginterogasimu dengan pertanyaan <b>ya/tidak</b> sampai ia bisa menyebut benda itu, sambil menunjukkan alasan di balik setiap langkahnya.</p>
+        <p class="lead">Enam kasus, 180 barang bukti, satu detektif AI. Kamu adalah satu-satunya saksi. Pilih satu barang bukti secara rahasia, lalu biarkan detektif AI menginterogasimu dengan pertanyaan <b>ya/tidak</b> sampai ia bisa menyebut benda itu, sambil menunjukkan alasan di balik setiap langkahnya.</p>
         <div class="tombol-grup">
           <button class="btn btn-utama" data-ke="pilih" data-arsip="0">▶ Mulai Investigasi</button>
           <button class="btn btn-garis" data-ke="pilih" data-arsip="1">🗃️ Mode Arsip <small>(semua kasus)</small></button>
@@ -47,8 +69,8 @@
       </div>
       <div class="menu-kanan" aria-hidden="true">
         <div class="papan-hias">
-          <div class="pin p1">🔦</div><div class="pin p2">🔪</div><div class="pin p3">💾</div>
-          <div class="pin p4">🍳</div><div class="pin p5">🔒</div><div class="pin p6">❓</div>
+          <div class="pin p1" data-ikon="gi:flashlight">🔦</div><div class="pin p2" data-ikon="gi:kitchen-knives">🔪</div><div class="pin p3" data-ikon="mdi:test-tube">🧪</div>
+          <div class="pin p4" data-ikon="gi:trophy-cup">🏆</div><div class="pin p5" data-ikon="gi:padlock">🔒</div><div class="pin p6" data-ikon="mdi:fingerprint">❓</div>
           <svg class="benang" viewBox="0 0 300 300" preserveAspectRatio="none">
             <polyline points="50,60 240,80 150,160 60,240 250,230 150,160" />
           </svg>
@@ -98,7 +120,8 @@
       <p class="redup kecil">AI pasti akan kesulitan. Jika kalah, kamu bisa mengajarinya benda baru ini.</p>
     </details>
     <div class="aksi-bawah">
-      <button class="btn btn-teks" data-ke="pilih">← Ganti kasus</button>
+      <span><button class="btn btn-teks" data-ke="pilih">← Ganti kasus</button>
+      <button class="btn btn-teks" id="btnBacaCerita">📖 Baca cerita</button></span>
       <div class="rahasia-terpilih" id="rahasiaTerpilih">Belum ada barang bukti dipilih</div>
       <button class="btn btn-utama" id="btnMulaiInterogasi" disabled>Mulai Interogasi →</button>
     </div>
@@ -254,7 +277,7 @@
   <section class="layar" id="layar-cara">
     <h2 class="judul-layar">Cara Bermain</h2>
     <div class="cara-grid">
-      <div class="panel langkah"><span class="nomor">1</span><h3>Pilih kasus</h3><p>Ada 3 kasus berisi 30 benda masing-masing, atau Mode Arsip dengan 90 benda sekaligus. Pilih juga tingkat kesulitan, yaitu batas jumlah pertanyaan AI.</p></div>
+      <div class="panel langkah"><span class="nomor">1</span><h3>Pilih kasus</h3><p>Ada 6 kasus berisi 30 benda masing-masing, atau Mode Arsip dengan 180 benda sekaligus. Setiap kasus dibuka dengan cerita singkat. Pilih juga tingkat kesulitan, yaitu batas jumlah pertanyaan AI.</p></div>
       <div class="panel langkah"><span class="nomor">2</span><h3>Pilih barang bukti rahasia</h3><p>Klik satu kartu benda. Detektif AI tidak bisa melihat pilihanmu.</p></div>
       <div class="panel langkah"><span class="nomor">3</span><h3>Jawab interogasi</h3><p>Jawab jujur dengan 5 pilihan. Kalau ragu, pilih <b>Mungkin</b> atau <b>Tidak Tahu</b>. AI tidak akan langsung mencoret benda hanya karena satu jawaban. Tombol keyboard 1–5 juga bisa dipakai.</p></div>
       <div class="panel langkah"><span class="nomor">4</span><h3>Perhatikan Buku Catatan</h3><p>Di sana AI menjelaskan <b>mengapa</b> ia mengajukan pertanyaan itu dan siapa yang paling ia curigai. Di akhir permainan, rantai deduksi menunjukkan <b>bagaimana</b> ia sampai pada kesimpulan.</p></div>
@@ -272,6 +295,7 @@
         <li><b>Menuduh:</b> jika kecocokan ≥ 85% dan unggul ≥ 15 poin, jika sisa 1 kandidat, atau jika batas pertanyaan habis. Maksimal 3 tebakan.</li>
       </ul>
     </div>
+    <p class="redup kecil">Ikon: game-icons.net (Lorc, Delapouite, dkk., CC BY 3.0) dan Material Design Icons (Apache 2.0). Semua tokoh dan tempat dalam cerita adalah fiktif.</p>
     <div class="aksi-bawah"><button class="btn btn-teks" data-ke="menu">← Menu</button></div>
   </section>
 
@@ -376,7 +400,8 @@
           </div>
         </div>
 
-        <div id="kLobi">
+        <div id="kLobi" class="tombol-grup">
+          <button class="btn btn-garis besar" id="btnCeritaKelas">📖 Bacakan cerita kasus</button>
           <button class="btn btn-utama besar" id="btnMulaiKelas">▶ Mulai Interogasi</button>
         </div>
 
@@ -446,6 +471,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="js/firebase-config.js"></script>
 <script src="js/kb.js"></script>
+<script src="js/ikon.js"></script>
+<script src="js/cerita.js"></script>
 <script src="js/ai.js"></script>
 <script src="js/db.js"></script>
 <script src="js/game.js"></script>

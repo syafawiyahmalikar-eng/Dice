@@ -11,7 +11,9 @@ detektif-ai/
 ├── css/style.css           → gaya visual
 ├── database.rules.json     → aturan keamanan Firebase (dipasang setelah test mode habis)
 └── js/
-    ├── kb.js               → BASIS PENGETAHUAN: 30 atribut, 3 kasus × 30 benda (data saja)
+    ├── kb.js               → BASIS PENGETAHUAN: 36 atribut, 6 kasus × 30 benda = 180 benda (data saja)
+    ├── ikon.js             → ikon SVG setiap benda (tertanam, tidak butuh internet)
+    ├── cerita.js           → cerita intro setiap kasus (data narasi)
     ├── ai.js               → MODUL AI: pemilih pertanyaan, pembaru skor (certainty factor),
     │                         pengambil keputusan, pencatat penjelasan, modul belajar
     ├── firebase-config.js  → konfigurasi database
@@ -59,3 +61,22 @@ Alternatif: seret folder ini ke https://app.netlify.com/drop.
 - **Pembelajaran dan statistik** disimpan di database bersama bila terhubung (dan selalu juga di localStorage sebagai cadangan). Menu Admin → *Ekspor basis pengetahuan (JSON)* dapat dipakai untuk memindahkan hasil pembelajaran ke `kb.js` secara permanen.
 - **Aturan AI** (ambang 85%, selisih 15 poin, batas pertanyaan, dll.) ada di objek `ATURAN` di bagian atas `js/ai.js`.
 - **Bukti AI berguna:** menu Statistik → Simulasi otomatis membandingkan AI heuristik dengan pertanyaan acak. Hasilnya bisa diunduh sebagai CSV untuk laporan.
+
+## Kasus
+
+| No | Kasus | Isi |
+|---|---|---|
+| 001 | Pembobolan Gudang | perkakas & alat bengkel |
+| 002 | Kekacauan Dapur Restoran | peralatan dapur |
+| 003 | Misteri Ruang Kantor | alat kantor & elektronik |
+| 004 | Banjir di Kamar Mandi Kos | perlengkapan kamar mandi |
+| 005 | Sabotase Laboratorium Kampus | alat laboratorium |
+| 006 | Sabotase Malam Final di GOR | perlengkapan olahraga |
+
+Setiap kasus dibuka dengan cerita 4 adegan (bisa dilewati). Di Mode Kelas, moderator dapat menekan **Bacakan cerita kasus** di lobi. Semua tokoh dan tempat dalam cerita adalah fiktif.
+
+## Kredit ikon
+
+- Ikon `gi:*`: [game-icons.net](https://game-icons.net) oleh Lorc, Delapouite, dan kontributor, lisensi CC BY 3.0.
+- Ikon `mdi:*`: [Material Design Icons](https://pictogrammers.com/library/mdi/) oleh Pictogrammers, lisensi Apache 2.0.
+- Ikon `x:*`: digambar khusus untuk game ini.

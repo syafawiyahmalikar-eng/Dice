@@ -30,6 +30,10 @@
   const $$ = (s) => [...document.querySelectorAll(s)];
   const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const persen = (x) => Math.round(x * 100) + "%";
+  /** Ikon benda (SVG) dengan cadangan emoji */
+  const ikonB = (b, kelas) => (window.ikonSVG ? window.ikonSVG(b && b.svg, b && b.ikon, kelas) : (b && b.ikon) || "❓");
+  const CER = window.CERITA || { warna: {} };
+  const warnaKasus = (id) => (CER.warna && CER.warna[id]) || "#c0392b";
   const baca = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } };
   const tulis = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* abaikan */ } };
   const sesiId = (() => {
@@ -99,21 +103,23 @@
     const wadah = $("#daftarKasus");
     if (S.arsip) {
       wadah.innerHTML = `
-        <button class="kartu-kasus terpilih" data-kasus="arsip">
+        <button class="kartu-kasus terpilih" data-kasus="arsip" style="--aksen:${warnaKasus("arsip")}">
+          <span class="sampul">${window.ikonSVG ? window.ikonSVG(window.SAMPUL_KASUS.arsip) : ""}</span>
           <span class="no">BERKAS #ARSIP</span>
           <h3>Mode Arsip: Semua Kasus</h3>
-          <p>Gabungan ${KB.kasus.reduce((n, k) => n + k.benda.length, 0)} benda dari ketiga kasus. Level paling sulit untuk detektif.</p>
-          <div class="ikon-strip">${KB.kasus.map((k) => k.benda.slice(0, 3).map((b) => b.ikon).join("")).join(" ")}</div>
+          <p>Gabungan ${KB.kasus.reduce((n, k) => n + k.benda.length, 0)} benda dari ${KB.kasus.length} kasus. Level paling sulit untuk detektif.</p>
+          <div class="ikon-strip">${KB.kasus.map((k) => ikonB(k.benda[0])).join("")}</div>
         </button>`;
       S.kasusId = "arsip";
     } else {
       if (S.kasusId === "arsip") S.kasusId = null;
       wadah.innerHTML = KB.kasus.map((k) => `
-        <button class="kartu-kasus ${S.kasusId === k.id ? "terpilih" : ""}" data-kasus="${k.id}">
+        <button class="kartu-kasus ${S.kasusId === k.id ? "terpilih" : ""}" data-kasus="${k.id}" style="--aksen:${warnaKasus(k.id)}">
+          <span class="sampul">${window.ikonSVG ? window.ikonSVG(window.SAMPUL_KASUS[k.id]) : ""}</span>
           <span class="no">BERKAS #${k.nomor}</span>
           <h3>${esc(k.nama)}</h3>
-          <p>${k.benda.length} kemungkinan barang bukti</p>
-          <div class="ikon-strip">${k.benda.slice(0, 7).map((b) => b.ikon).join("")}</div>
+          <p>${esc(k.ringkasan)}</p>
+          <div class="kaki-kasus"><span class="ikon-strip">${k.benda.slice(0, 6).map((b) => ikonB(b)).join("")}</span><span class="jumlah">${k.benda.length} benda</span></div>
         </button>`).join("");
     }
     $$("#daftarKesulitan .opsi").forEach((o) => o.classList.toggle("terpilih", o.dataset.kesulitan === S.kesulitan));
@@ -130,11 +136,12 @@
     S.kesulitan = o.dataset.kesulitan;
     $$("#daftarKesulitan .opsi").forEach((x) => x.classList.toggle("terpilih", x === o));
   });
-  $("#btnBukaBerkas").addEventListener("click", () => { bukaBerkas(); });
+  $("#btnBukaBerkas").addEventListener("click", () => { bukaBerkas(true); });
 
   /* =================== LAYAR BERKAS =================== */
-  function bukaBerkas() {
+  function bukaBerkas(denganCerita) {
     S.pool = bangunPool();
+    document.documentElement.style.setProperty("--aksen-kasus", warnaKasus(S.arsip ? "arsip" : S.kasusId));
     S.rahasia = null;
     if (S.arsip) {
       $("#berkasNomor").textContent = "BERKAS #ARSIP";
@@ -146,9 +153,11 @@
       $("#berkasJudul").textContent = k.nama;
       $("#berkasRingkasan").textContent = k.ringkasan;
     }
+    let nomor = 0;
     const kartu = (b) => `<button class="kartu-benda" data-benda="${b.id}">
+        <span class="tag-bb">BB-${String(++nomor).padStart(3, "0")}</span>
         ${b.dipelajari ? '<span class="label-dipelajari">BARU</span>' : ""}
-        <span class="ik">${b.ikon}</span><span class="nm">${esc(b.nama)}</span></button>`;
+        <span class="ik">${ikonB(b)}</span><span class="nm">${esc(b.nama)}</span></button>`;
     if (S.arsip) {
       $("#gridBerkas").innerHTML = KB.kasus.map((k) => {
         const isi = S.pool.filter((b) => kasusUntukBenda(b.id).id === k.id);
@@ -161,17 +170,62 @@
     $("#pilihKasusBaru").hidden = !S.arsip;
     $("#inputBendaBaru").value = "";
     perbaruiRahasia();
-    ke("berkas");
+    if (denganCerita) tampilkanCerita(S.arsip ? "arsip" : S.kasusId, () => ke("berkas"));
+    else ke("berkas");
   }
+  $("#btnBacaCerita").addEventListener("click", () => tampilkanCerita(S.arsip ? "arsip" : S.kasusId, () => ke("berkas"), { labelAkhir: "Kembali ke berkas →" }));
+
+  /* =================== LAYAR CERITA (intro kasus) =================== */
+  const CR = { adegan: [], i: 0, selesai: null, timer: null, penuh: "", label: "" };
+  function tampilkanCerita(kasusId, selesai, opsi = {}) {
+    const adegan = CER[kasusId];
+    if (!adegan || !adegan.length) { selesai(); return; }
+    const k = kasusId === "arsip" ? { nomor: "ARSIP", nama: "Arsip Gabungan" } : kasusById(kasusId);
+    Object.assign(CR, { adegan, i: 0, selesai, label: opsi.labelAkhir || "Buka Berkas Kasus →" });
+    $("#ceritaNomor").textContent = "BERKAS #" + k.nomor;
+    $("#ceritaKasus").textContent = k.nama;
+    document.documentElement.style.setProperty("--aksen-kasus", warnaKasus(kasusId));
+    ke("cerita");
+    renderAdegan();
+  }
+  function renderAdegan() {
+    const a = CR.adegan[CR.i];
+    $("#ceritaIlustrasi").innerHTML = (a.ikon || []).map((k, j) => `<span class="il il-${j}">${window.ikonSVG ? window.ikonSVG(k) : ""}</span>`).join("");
+    $("#ceritaJudul").textContent = a.judul;
+    $("#ceritaTitik").innerHTML = CR.adegan.map((_, j) => `<i class="${j === CR.i ? "aktif" : j < CR.i ? "lewat" : ""}"></i>`).join("");
+    $("#btnCeritaLanjut").textContent = CR.i === CR.adegan.length - 1 ? CR.label : "Lanjut →";
+    const panggung = $("#ceritaPanggung"); panggung.classList.remove("masuk"); void panggung.offsetWidth; panggung.classList.add("masuk");
+    ketik(a.teks);
+  }
+  function ketik(teks) {
+    clearInterval(CR.timer); CR.penuh = teks;
+    const el = $("#ceritaTeks"); el.textContent = ""; let n = 0;
+    CR.timer = setInterval(() => { n += 2; el.textContent = teks.slice(0, n); if (n >= teks.length) clearInterval(CR.timer); }, 22);
+  }
+  function lanjutCerita() {
+    const el = $("#ceritaTeks");
+    if (el.textContent.length < CR.penuh.length) { clearInterval(CR.timer); el.textContent = CR.penuh; return; }
+    if (CR.i < CR.adegan.length - 1) { CR.i++; renderAdegan(); }
+    else selesaiCerita();
+  }
+  function selesaiCerita() { clearInterval(CR.timer); const f = CR.selesai; CR.selesai = null; if (f) f(); }
+  $("#btnCeritaLanjut").addEventListener("click", lanjutCerita);
+  $("#btnCeritaLewati").addEventListener("click", selesaiCerita);
+  $("#ceritaPanggung").addEventListener("click", lanjutCerita);
+  document.addEventListener("keydown", (e) => {
+    if (!$("#layar-cerita").classList.contains("aktif")) return;
+    if (e.key === "Enter" || e.key === " " || e.key === "ArrowRight") { e.preventDefault(); lanjutCerita(); }
+    if (e.key === "Escape") selesaiCerita();
+  });
   function perbaruiRahasia() {
     const r = S.rahasia;
-    $("#rahasiaTerpilih").innerHTML = r ? `Barang bukti rahasiamu: <b>${r.ikon || "❓"} ${esc(r.nama)}</b>` : "Belum ada barang bukti dipilih";
+    $("#rahasiaTerpilih").innerHTML = r ? `Barang bukti rahasiamu: <b class="ikon-sebaris">${ikonB(r, "kecil")} ${esc(r.nama)}</b>` : "Belum ada barang bukti dipilih";
     $("#btnMulaiInterogasi").disabled = !r;
   }
   $("#gridBerkas").addEventListener("click", (e) => {
     const c = e.target.closest("[data-benda]"); if (!c) return;
     const b = S.pool.find((x) => x.id === c.dataset.benda);
-    S.rahasia = { id: b.id, nama: b.nama, ikon: b.ikon };
+    S.rahasia = { id: b.id, nama: b.nama, ikon: b.ikon, svg: b.svg };
     $$("#gridBerkas .kartu-benda").forEach((x) => x.classList.toggle("terpilih", x === c));
     perbaruiRahasia();
   });
@@ -193,7 +247,7 @@
     ai.mulaiRonde(S.pool, { kesulitan: S.kesulitan, modePembanding: S.pengaturan.modePembanding });
     $("#labelKasus").textContent = S.arsip ? "Mode Arsip" : kasusById(S.kasusId).nama;
     $("#hitungBatas").textContent = ai.batas;
-    $("#pengingatRahasia").innerHTML = `Barang bukti rahasiamu: <b>${S.rahasia.ikon || "❓"} ${esc(S.rahasia.nama)}</b> (jangan bilang-bilang)`;
+    $("#pengingatRahasia").innerHTML = `Barang bukti rahasiamu: <b class="ikon-sebaris">${ikonB(S.rahasia, "kecil")} ${esc(S.rahasia.nama)}</b> (jangan bilang-bilang)`;
     $("#catatanRiwayat").innerHTML = "";
     renderPapan(ai.ambilPenjelasan());
     ke("interogasi");
@@ -203,14 +257,14 @@
   function renderPapan(p) {
     const top = new Set(p.kecurigaan.slice(0, 3).map((x) => x.id));
     $("#papanBukti").innerHTML = S.pool.map((b) =>
-      `<div class="mini ${p.status[b.id]} ${top.has(b.id) && ai.riwayat.length ? "teratas" : ""}" title="${esc(b.nama)}"><span class="ik">${b.ikon}</span>${esc(b.nama)}</div>`).join("");
+      `<div class="mini ${p.status[b.id]} ${top.has(b.id) && ai.riwayat.length ? "teratas" : ""}" title="${esc(b.nama)}"><span class="ik">${ikonB(b)}</span>${esc(b.nama)}</div>`).join("");
   }
 
   function renderCatatan() {
     const p = ai.ambilPenjelasan();
     $("#catatanAlasan").textContent = p.alasanPertanyaan || "-";
     $("#catatanCuriga").innerHTML = p.kecurigaan.map((k) =>
-      `<li><span>${k.ikon}</span><span>${esc(k.nama)}<div class="bar"><i style="width:${Math.round(k.kecocokan * 100)}%"></i></div></span><span class="pct">${persen(k.kecocokan)}</span></li>`).join("");
+      `<li><span class="ik-curiga">${ikonB(k)}</span><span>${esc(k.nama)}<div class="bar"><i style="width:${Math.round(k.kecocokan * 100)}%"></i></div></span><span class="pct">${persen(k.kecocokan)}</span></li>`).join("");
     $("#catatanAktif").textContent = p.jumlahAktif;
     $("#catatanCoret").textContent = p.jumlahDicoret;
     $("#hitungKe").textContent = ai.riwayat.length;
@@ -239,7 +293,7 @@
     } else if (l.jenis === "tebak") {
       $("#areaJawab").hidden = true; $("#areaTuduh").hidden = false;
       setGelembung("Detektif menyimpulkan:", "Saya rasa saya sudah tahu…");
-      $("#tuduhIkon").textContent = l.benda.ikon;
+      $("#tuduhIkon").innerHTML = ikonB(l.benda);
       $("#tuduhNama").textContent = l.benda.nama;
       $("#tuduhAlasan").textContent = `Tebakan ke-${l.keKe}. ${l.alasan}`;
       $("#catatanAlasan").textContent = "Mengapa menuduh sekarang: " + l.alasan;
@@ -313,8 +367,8 @@
     cap.classList.toggle("kalah", !menang);
     cap.style.animation = "none"; void cap.offsetWidth; cap.style.animation = "";
     $("#hasilRingkas").innerHTML = menang
-      ? `Detektif AI menemukan <b>${S.rahasia.ikon} ${esc(S.rahasia.nama)}</b> dalam <b>${ai.riwayat.length}</b> pertanyaan dan <b>${ai.jumlahTebakan}</b> tebakan.`
-      : `Detektif AI gagal menemukan <b>${S.rahasia.ikon || "❓"} ${esc(S.rahasia.nama)}</b> setelah ${ai.riwayat.length} pertanyaan dan ${ai.jumlahTebakan} tebakan. ${alasanMenyerah ? esc(alasanMenyerah) : ""}`;
+      ? `Detektif AI menemukan <b class="ikon-sebaris">${ikonB(S.rahasia, "kecil")} ${esc(S.rahasia.nama)}</b> dalam <b>${ai.riwayat.length}</b> pertanyaan dan <b>${ai.jumlahTebakan}</b> tebakan.`
+      : `Detektif AI gagal menemukan <b class="ikon-sebaris">${ikonB(S.rahasia, "kecil")} ${esc(S.rahasia.nama)}</b> setelah ${ai.riwayat.length} pertanyaan dan ${ai.jumlahTebakan} tebakan. ${alasanMenyerah ? esc(alasanMenyerah) : ""}`;
 
     // Rantai deduksi: untuk barang bukti asli jika ada di basis pengetahuan, jika tidak untuk tebakan terakhir
     const sasaran = !S.rahasia.baru ? S.pool.find((b) => b.id === S.rahasia.id) : tebakAkhir;
@@ -602,7 +656,7 @@
 
   /* Dipakai Mode Kelas (js/kelas.js) */
   window.DetektifApp = {
-    ke, toast, esc, persen, unduh, belajar, KB, catatStatistik,
+    ke, toast, esc, persen, unduh, belajar, KB, catatStatistik, tampilkanCerita, ikonB, warnaKasus,
     kasusById,
     poolUntuk: (kasusId) => kasusId === "arsip"
       ? belajar.terapkan(KB.kasus.flatMap((k) => k.benda), KB.kasus.map((k) => k.id))
@@ -610,5 +664,8 @@
   };
 
   /* =================== MULAI =================== */
+  document.querySelectorAll(".papan-hias .pin[data-ikon]").forEach((el) => {
+    if (window.IKON && window.IKON[el.dataset.ikon]) el.innerHTML = window.ikonSVG(el.dataset.ikon);
+  });
   perbaruiChip();
 })();

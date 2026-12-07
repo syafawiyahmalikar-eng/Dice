@@ -23,7 +23,7 @@
   "use strict";
   const A = window.DetektifApp;
   if (!A || !window.DB) return;
-  const { KB, esc, persen, toast } = A;
+  const { KB, esc, persen, toast, ikonB } = A;
   const ATURAN = window.ATURAN_AI;
   const NILAI = ATURAN.nilaiJawaban, LABEL = ATURAN.labelJawaban;
   const URUTAN = ["ya", "mungkin", "tidak_tahu", "mungkin_tidak", "tidak"];
@@ -65,7 +65,7 @@
   function pilihRahasia() {
     const v = $("#kelasRahasia").value;
     const b = v === "__acak" ? K.pool[Math.floor(Math.random() * K.pool.length)] : K.pool.find((x) => x.id === v);
-    return { id: b.id, nama: b.nama, ikon: b.ikon };
+    return { id: b.id, nama: b.nama, ikon: b.ikon, svg: b.svg || null };
   }
 
   $("#btnBuatRuang").addEventListener("click", async () => {
@@ -175,6 +175,9 @@
 
   /* ---------------- Alur interogasi ---------------- */
   $("#btnMulaiKelas").addEventListener("click", () => mulaiRonde());
+  $("#btnCeritaKelas").addEventListener("click", () => {
+    A.tampilkanCerita(K.kasusId, () => A.ke("kelas-ruang"), { labelAkhir: "Kembali ke ruang kelas →" });
+  });
 
   function mulaiRonde() {
     K.ai = new window.ModulAI(KB.atribut);
@@ -190,7 +193,7 @@
     const p = K.ai.ambilPenjelasan();
     $("#kAlasan").textContent = p.alasanPertanyaan || "-";
     $("#kCuriga").innerHTML = p.kecurigaan.map((k) =>
-      `<li><span>${k.ikon}</span><span>${esc(k.nama)}<div class="bar"><i style="width:${Math.round(k.kecocokan * 100)}%"></i></div></span><span class="pct">${persen(k.kecocokan)}</span></li>`).join("");
+      `<li><span class="ik-curiga">${ikonB(k)}</span><span>${esc(k.nama)}<div class="bar"><i style="width:${Math.round(k.kecocokan * 100)}%"></i></div></span><span class="pct">${persen(k.kecocokan)}</span></li>`).join("");
     $("#kAktif").textContent = p.jumlahAktif; $("#kCoret").textContent = p.jumlahDicoret;
     $("#kHitungKe").textContent = K.ai.riwayat.length; $("#kHitungTebakan").textContent = K.ai.jumlahTebakan;
     $("#kBarProgres").style.width = Math.min(100, (K.ai.riwayat.length / K.ai.batas) * 100) + "%";
@@ -213,14 +216,14 @@
       K.qid = null;
       tampil("tuduh");
       setGelembung("Detektif menyimpulkan:", "Saya rasa saya sudah tahu…");
-      $("#kTuduhIkon").textContent = l.benda.ikon; $("#kTuduhNama").textContent = l.benda.nama;
+      $("#kTuduhIkon").innerHTML = ikonB(l.benda); $("#kTuduhNama").textContent = l.benda.nama;
       $("#kTuduhAlasan").textContent = `Tebakan ke-${l.keKe}. ${l.alasan}`;
       $("#kAlasan").textContent = "Mengapa menuduh sekarang: " + l.alasan;
       $("#kVonis").className = "vonis"; $("#kVonis").textContent = "Mencocokkan dengan barang bukti…";
       const tid = "t" + l.keKe + "_" + Date.now().toString(36);
       await DB.perbarui("ruang/" + K.kode, {
         status: "tuduh",
-        tuduhan: { id: tid, nama: l.benda.nama, ikon: l.benda.ikon, alasan: l.alasan, keKe: l.keKe, vonis: "menunggu" }
+        tuduhan: { id: tid, nama: l.benda.nama, ikon: l.benda.ikon, svg: l.benda.svg || null, alasan: l.alasan, keKe: l.keKe, vonis: "menunggu" }
       });
       // Mesin permainan (bukan AI) yang mencocokkan dengan barang bukti rahasia
       const benar = l.benda.id === K.rahasia.id;
@@ -272,8 +275,8 @@
     cap.classList.toggle("kalah", !menang);
     setGelembung(menang ? "Detektif tersenyum:" : "Detektif menyerah:", menang ? `Barang buktinya ${K.rahasia.nama}. Terima kasih, para saksi!` : `Saya gagal. Barang buktinya ternyata ${K.rahasia.nama}.`);
     $("#kRingkas").innerHTML = menang
-      ? `AI menemukan <b>${K.rahasia.ikon} ${esc(K.rahasia.nama)}</b> dalam <b>${K.ai.riwayat.length}</b> pertanyaan dan <b>${K.ai.jumlahTebakan}</b> tebakan, dari ${K.pool.length} kandidat.`
-      : `AI gagal menemukan <b>${K.rahasia.ikon} ${esc(K.rahasia.nama)}</b>. ${esc(alasan || "")}`;
+      ? `AI menemukan <b class="ikon-sebaris">${ikonB(K.rahasia, "kecil")} ${esc(K.rahasia.nama)}</b> dalam <b>${K.ai.riwayat.length}</b> pertanyaan dan <b>${K.ai.jumlahTebakan}</b> tebakan, dari ${K.pool.length} kandidat.`
+      : `AI gagal menemukan <b class="ikon-sebaris">${ikonB(K.rahasia, "kecil")} ${esc(K.rahasia.nama)}</b>. ${esc(alasan || "")}`;
     const rantai = K.ai.rantaiDeduksi(K.rahasia.id);
     $("#kTabelRantai tbody").innerHTML = rantai.map((r, i) => {
       const d = K.distribusi[i] || { jumlah: {}, n: 0 };
@@ -304,7 +307,7 @@
     const lama = K.rahasia.id;
     const sisa = K.pool.filter((b) => b.id !== lama);
     const b = sisa[Math.floor(Math.random() * sisa.length)];
-    K.rahasia = { id: b.id, nama: b.nama, ikon: b.ikon };
+    K.rahasia = { id: b.id, nama: b.nama, ikon: b.ikon, svg: b.svg || null };
     await DB.perbarui("ruang/" + K.kode, {
       status: "lobi", rahasia: K.rahasia, ronde: ((K.ruang && K.ruang.ronde) || 1) + 1,
       pertanyaan: null, tuduhan: null, hasil: null, suara: null
